@@ -5,6 +5,9 @@
  *   data-tour       URL of a tour JSON file (default: <widget>/tours/tours.json)
  *   data-tour-site  force a site key from the tour file (default: match location.hostname)
  *   data-avatar     avatar id (default tamsin-rook); data-avatar-focus="x,y,zoom" (launcher head crop)
+ *   data-avatar-mode live2d (opt-in; otherwise the sprite avatar remains active)
+ *   data-live2d-model model JSON URL/path (default avatars/tamsin/live2d/model.model3.json)
+ *   data-live2d-core  separately installed Cubism Core script URL/path
  *   data-style      prism-mint | signal-coral | neon-magenta | acid-volt | holo-violet
  *   data-mode       auto | dark | light
  *   data-persona    tsundere | plain
@@ -62,7 +65,7 @@
   };
 
   const EMOTIONS = { neutral: 'neutral', plain: 'neutral', happy: 'happy', warm: 'happy', joy: 'joy', laugh: 'laugh', laughing: 'laugh', angry: 'angry', annoyed: 'angry', pout: 'angry',
-    tsundere: 'tsundere', smirk: 'tsundere', teasing: 'tsundere', embarrassed: 'embarrassed', flustered: 'embarrassed', blush: 'embarrassed',
+    tsundere: 'tsundere', smirk: 'tsundere', teasing: 'tsundere', smug: 'smug', embarrassed: 'embarrassed', flustered: 'embarrassed', blush: 'embarrassed',
     surprised: 'surprised', shock: 'surprised', sigh: 'sigh', sad: 'sigh', whisper: 'whisper', thinking: 'thinking', wink: 'wink' };
   const emo = (e) => EMOTIONS[String(e || '').toLowerCase()] || 'neutral';
   // emotion tag -> expression frame (Tamsin's sheet)
@@ -113,6 +116,7 @@ button.primary{background:var(--pri);color:var(--onPri);border-color:var(--pri);
 .launcher .dot{position:absolute;right:4px;top:4px;width:12px;height:12px;border-radius:50%;background:var(--pop);border:2px solid var(--surface)}
 .figure{--rim:var(--priTx);position:fixed;right:max(-2.5vw,-36px);bottom:0;height:var(--fh);aspect-ratio:1000/1040;pointer-events:none;z-index:1;background:none;border:0;transform-origin:50% 100%;animation:bob 5.2s ease-in-out infinite;filter:drop-shadow(0 0 1.5px color-mix(in srgb,var(--rim) 85%,transparent)) drop-shadow(0 0 10px color-mix(in srgb,var(--rim) 38%,transparent)) drop-shadow(0 8px 14px rgb(0 0 0/.38))}
 .figure .frames{position:absolute;inset:0;pointer-events:none}
+.figure[data-live2d="true"]{animation:none}.figure[data-live2d="true"] .frames{display:none}
 .figure .fr{position:absolute;inset:0;visibility:hidden;pointer-events:none}
 /* the idle bob holds still while she talks: only the mouth moves */
 .figure[data-speaking="true"]{animation-play-state:paused}
@@ -280,6 +284,7 @@ button[data-rec=true] .rec{display:inline-block;animation:pulse 1s infinite}
       this.panel.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); this.tour ? this.stopTour() : this.close(); } });
       this.bindMic(root.querySelector('[data-act="mic"]'));
       this.applyTheme();
+      if (SD.avatarMode === 'live2d') this.loadLive2D();
       this.syncButtons();
       this.setSay(this.greeting(), this.prefs.persona === 'plain' ? 'neutral' : 'tsundere');
       this.mo = new MutationObserver(() => this.applyTheme());
@@ -295,7 +300,38 @@ button[data-rec=true] .rec{display:inline-block;animation:pulse 1s infinite}
       if (SD.open === '1' || this.hasAttribute('open')) this.open();
     }
 
-    disconnectedCallback() { this.mo && this.mo.disconnect(); this.stopSpeech(); this.stopGaze(); }
+    disconnectedCallback() { this.mo && this.mo.disconnect(); this.stopSpeech(); this.stopGaze(); this.dropLive2D(); }
+    dropLive2D() { this._l2dGen = (this._l2dGen || 0) + 1; this.live2d && this.live2d.destroy(); this.live2d = null; reduceMq.removeEventListener('change', this._live2dReduce); }
+
+    async loadLive2D() {
+      this.dropLive2D(); const gen = this._l2dGen;   // a newer load or a disconnect invalidates this one
+      const fig = this.$('avatar'), host = document.createElement('div');
+      host.style.cssText = 'position:absolute;inset:0;overflow:hidden'; fig.appendChild(host); fig.dataset.live2d = 'true';
+      // the widget's ?v= is merged into each URL's own query (an owner's Core URL keeps its query and fragment)
+      const withV = (src) => { const u = new URL(src, WIDGET_BASE); new URLSearchParams(VQ).forEach((v, k) => u.searchParams.set(k, v)); return u.href; };
+      const load = (src) => new Promise((resolve, reject) => { const s = document.createElement('script'); s.src = withV(src); s.onload = resolve; s.onerror = reject; document.head.appendChild(s); });
+      const stale = () => gen !== this._l2dGen || !this.isConnected;
+      try {
+        if (!window.Live2DCubismCore) await load(SD.live2dCore || 'vendor/live2dcubismcore.min.js');
+        if (!window.PIXI) await load('vendor/pixi.min.js');
+        if (!(window.PIXI.live2d && window.PIXI.live2d.Live2DModel)) await load('vendor/cubism4.min.js');
+        if (!window.AfterlifeLive2D) await load('live2d-driver.js');
+        if (!window.AfterlifeLive2DLoader) await load('live2d.js');
+        if (stale()) { host.remove(); return; }
+        const l2d = await window.AfterlifeLive2DLoader.create(host, { model: new URL(SD.live2dModel || 'avatars/tamsin/live2d/model.model3.json', WIDGET_BASE).href, reduced: reduced() });
+        if (stale()) { l2d.destroy(); return; }
+        this.live2d = l2d;
+        this.live2d.setEmotion(fig.dataset.emo || 'neutral');
+        this.live2d.setVisible(!fig.hidden);
+        this._live2dReduce = () => this.live2d && this.live2d.setReduced(reduced());
+        reduceMq.addEventListener('change', this._live2dReduce);
+      } catch (_) {
+        if (gen !== this._l2dGen) return;
+        fig.dataset.live2d = 'false'; host.remove();
+        if (!window._afterlifeLive2dWarned) { window._afterlifeLive2dWarned = true; console.warn('Live2D unavailable; using sprite avatar.'); }
+      }
+    }
+    setEmotion(name) { this.$('avatar').dataset.emo = emo(name); this.live2d && this.live2d.setEmotion(this.$('avatar').dataset.emo); }
 
     greeting() { return this.prefs.persona === 'plain' ? 'Hi, I\u2019m your site guide. Ask about this site, or take the tour.' : 'Hmph. Fine, I\u2019ll show you around. It\u2019s not like I was waiting or anything.'; }
 
@@ -470,7 +506,7 @@ button[data-rec=true] .rec{display:inline-block;animation:pulse 1s infinite}
         }
         if (tl.amp && !this.prefs.mute) amp = this.amplitude();   // muted: the analyser reads silence, so the visemes alone drive the opening
       }
-      this.applyMouth(ls.update(t, now, amp));
+      const state = ls.update(t, now, amp); this.applyMouth(state); this.live2d && this.live2d.setLipState(state);
     }
 
     /* ----- eye rig: gaze, saccades, lids, head-eye coordination (maths in gaze.js) ----- */
@@ -560,6 +596,7 @@ button[data-rec=true] .rec{display:inline-block;animation:pulse 1s infinite}
       const eyes = { L: ctr('L'), R: ctr('R') };
       const viewer = { x: (eyes.L.x + eyes.R.x) / 2, y: (eyes.L.y + eyes.R.y) / 2 };
       const tgt = this.gazeDir.pick({ now, speaking: !!this.speaking, last: this.gzLast, viewer, bubble: this.bubbleC, highlight: this.speaking ? this.hlCenter(now) : null });
+      if (this.live2d) this.live2d.setGaze(Math.max(-1, Math.min(1, (tgt.x - viewer.x) / Math.max(rect.width * .18, 1))), Math.max(-1, Math.min(1, (viewer.y - tgt.y) / Math.max(rect.height * .18, 1))));
       const st = e.update(now, G.gaze(eyes, tgt));
       this.gzBusy = st.moving || st.blink > 0 || Math.abs(st.head.rot) > 0.02;
       // head-eye coordination: the head group (hair, face, eyes) turns toward far targets; neck and body stay put
@@ -583,6 +620,7 @@ button[data-rec=true] .rec{display:inline-block;animation:pulse 1s infinite}
     /* ----- panel ----- */
     open() {
       this.panel.hidden = false; this.launcher.hidden = true; this.$('avatar').hidden = false; this.measureSheet(); this.updateFrame(); this.gazeMeasure && this.gazeMeasure();
+      this.live2d && this.live2d.setVisible(true);
       this.launcher.setAttribute('aria-expanded', 'true');
       this.ensureCtx();
       this.detect();
@@ -591,6 +629,7 @@ button[data-rec=true] .rec{display:inline-block;animation:pulse 1s infinite}
     close() {
       this.stopSpeech(); this.stopRec(true);
       this.panel.hidden = true; this.launcher.hidden = false; this.$('avatar').hidden = true;
+      this.live2d && this.live2d.setVisible(false);
       this.launcher.setAttribute('aria-expanded', 'false');
       this.launcher.focus({ preventScroll: true });
     }
@@ -602,7 +641,7 @@ button[data-rec=true] .rec{display:inline-block;animation:pulse 1s infinite}
       this.$('say').textContent = text;
       const y = this.$('you'); y.hidden = !you; y.textContent = you ? `You: ${you}` : '';
       // while she is speaking the emotion follows the sentence being played (set in playItem), not the text that has streamed in
-      if (!this.speaking) { this.$('avatar').dataset.emo = emo(emotion); this.updateFrame(); }
+      if (!this.speaking) { this.setEmotion(emotion); this.updateFrame(); }
       const b = this.$('say').parentElement; b.scrollTop = b.scrollHeight;
     }
     announce(t) { const l = this.$('log'); const p = document.createElement('p'); p.textContent = t; l.appendChild(p); while (l.children.length > 6) l.firstChild.remove(); }
@@ -660,7 +699,7 @@ button[data-rec=true] .rec{display:inline-block;animation:pulse 1s infinite}
       this.announce(`You: ${message}`);
       let full = '', emotion = 'neutral', sentCount = 0, spokenChars = 0;
       const onText = (d) => { full += d; this.setSay(stripTags(full), emotion, message); };
-      const onSentence = (text, e, token) => { emotion = e || emotion; sentCount++; spokenChars += text.length; if (!this.speaking && !this.q.length) { this.$('avatar').dataset.emo = emo(emotion); this.updateFrame(); } this.enqueue(text, e, token); };
+      const onSentence = (text, e, token) => { emotion = e || emotion; sentCount++; spokenChars += text.length; if (!this.speaking && !this.q.length) { this.setEmotion(emotion); this.updateFrame(); } this.enqueue(text, e, token); };
       try {
         let done = false;
         if (this.caps.chat !== false && this.caps.chatStream !== false) {
@@ -815,7 +854,7 @@ button[data-rec=true] .rec{display:inline-block;animation:pulse 1s infinite}
               else throw new Error('no audio');
               this.ensureCtx(); const buffer = await this.ctx.decodeAudioData(bytes);
               const words = (j.words || []).map((w) => ({ w: w.w || w.word, start: w.start, end: w.end }));
-              return { buffer, words, visemes: j.visemes || [] };
+              return { buffer, words, visemes: j.cues && j.cues.length && this.L ? this.L.visemesFromRhubarb(j.cues) : j.visemes || [] };   // cues: Rhubarb [start, end, shape]
             }
             this.caps.tts = true; this.ensureCtx(); return { buffer: await this.ctx.decodeAudioData(await r.arrayBuffer()), words: [], visemes: [] };
           }
@@ -830,7 +869,7 @@ button[data-rec=true] .rec{display:inline-block;animation:pulse 1s infinite}
     }
 
     async playItem(it, gen) {
-      this.playing = it; this.setSpeaking(true); this.$('avatar').dataset.emo = it.emotion; this.updateFrame();
+      this.playing = it; this.setSpeaking(true); this.setEmotion(it.emotion); this.updateFrame();
       let audio = null;
       if (!this.prefs.mute && !this.mock && it.audio) audio = await it.audio;
       if (gen !== this.speakGen) return;

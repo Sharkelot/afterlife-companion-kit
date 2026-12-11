@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Live2D stage (dev)</title>
+  <style>html,body{margin:0;background:#0b1220}#box{position:relative;width:100vw;height:100vh;overflow:hidden}</style>
+</head>
+<body>
+  <!-- Dev stage: the widget's own live2d.js + live2d-driver.js in a big box, for face-scale checks. ?zoom=4 frames her head. -->
+  <div id="box"></div>
+  <script src="../vendor/live2dcubismcore.min.js"></script>
+  <script src="../vendor/pixi.min.js"></script>
+  <script src="../vendor/cubism4.min.js"></script>
+  <script src="../live2d-driver.js"></script>
+  <script src="../live2d.js"></script>
+  <script>
+    const q = new URLSearchParams(location.search), zoom = Number(q.get('zoom') || 1);
+    window.stage = AfterlifeLive2DLoader.create(document.getElementById('box'), {
+      model: q.get('model') || '../avatars/tamsin/live2d/model.model3.json',
+      reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
+    }).then((l2d) => {
+      const m = l2d.model, box = document.getElementById('box');
+      if (zoom !== 1) { m.scale.set(m.scale.x * zoom); m.y = m.height * 0.96; }
+      window.L2D = l2d; document.title = 'ready';
+      return l2d;
+    });
+  </script>
+</body>
+</html>

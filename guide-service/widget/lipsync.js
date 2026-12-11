@@ -125,6 +125,14 @@
     return { toks, pause };
   }
   // words: [{w, start, end}] -> raw viseme segments (run through smoothVisemes()); punctuation closes the mouth briefly
+  // Rhubarb Lip Sync cues ([start, end, shape], --extendedShapes GHX) -> vowel keys. Rhubarb's letters are mouth poses, not vowels:
+  // A = lips shut (M/B/P), B = barely open (most consonants, EE), C = open (EH/AE), D = wide (AA), E = rounded (AO/ER), F = puckered (OO/W),
+  // G = F/V, H = L, X = rest.
+  const RHUBARB = { A: 'closed', B: 'I', C: 'E', D: 'A', E: 'O', F: 'U', G: 'I', H: 'E', X: 'closed' };
+  function visemesFromRhubarb(cues) {
+    return (cues || []).map(([start, end, shape]) => ({ start, end, v: RHUBARB[String(shape).toUpperCase()] || 'E' }));
+  }
+
   function visemesFromWords(words) {
     const out = [];
     for (const word of words || []) {
@@ -238,5 +246,5 @@
     return out;
   }
 
-  return { KEYS, OPTS, OCULUS, visemeKey, hasShapeVisemes, smoothVisemes, visemesFromWords, wordTokens, Lipsync, stackOpacities, easeInOut, smoothstep };
+  return { KEYS, OPTS, OCULUS, RHUBARB, visemesFromRhubarb, visemeKey, hasShapeVisemes, smoothVisemes, visemesFromWords, wordTokens, Lipsync, stackOpacities, easeInOut, smoothstep };
 });

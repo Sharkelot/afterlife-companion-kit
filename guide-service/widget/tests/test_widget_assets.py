@@ -59,7 +59,8 @@ def test_public_source_has_no_private_source_identifiers_or_addresses():
     # Repo root = the directory holding pyproject.toml (never walk above it: an earlier
     # parents[2] scanned the whole ~/Projects tree into one string and OOM-killed the host).
     root = next(p for p in WIDGET.parents if (p / "pyproject.toml").exists())
-    skip = {".git", ".venv", "venv", "node_modules", "__pycache__", "generated", "models"}
+    # .agentctl / .coding-brain: local agent state, gitignored, never published
+    skip = {".git", ".venv", "venv", "node_modules", "__pycache__", "generated", "models", ".agentctl", ".coding-brain"}
     exts = {".py", ".js", ".json", ".md", ".yaml", ".yml", ".toml", ".html", ".txt"}
     forbidden = ("afterlifehigh" + ".com", "/home/" + "coreys/", "127.0.0." + "1", "Liora" + " Senn", "Qwen3" + ".8")
     for p in root.rglob("*"):
@@ -81,6 +82,18 @@ def test_widget_js_parses_when_node_is_available():
     node = shutil.which("node")
     if node:
         subprocess.run([node, "--check", str(WIDGET / "guide.js")], check=True)
+
+
+def test_live2d_vendor_assets_exist_and_core_is_not_tracked():
+    vendor = WIDGET / "vendor"
+    readme = (vendor / "README.md").read_text(encoding="utf-8")
+    for name in re.findall(r"`([\w.-]+\.(?:min\.js|txt))`", readme):
+        if name in ("live2dcubismcore.min.js", "cubism4.min.js"):   # Live2D-licensed: fetched locally, never tracked
+            continue
+        assert (vendor / name).is_file(), name
+    tracked = subprocess.run(["git", "ls-files"], check=True, capture_output=True, text=True).stdout
+    assert "live2dcubismcore" not in tracked
+    assert "vendor/cubism4.min.js" not in tracked   # bundles the Cubism Framework (Live2D Open Software License)
 
 
 FRAMES = [

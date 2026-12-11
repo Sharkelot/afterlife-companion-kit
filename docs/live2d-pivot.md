@@ -1,0 +1,100 @@
+# Live2D pivot: decision memo (2026-12-11)
+
+Owner direction: replace the sprite/vector-mouth companion with an **AI-controlled Live2D rig**: real parameter
+morphs, expression blending, and idle/blink/breath/gaze animation, driven by the existing LLM emotion tags and TTS
+timeline. This memo records what was checked, what was chosen and why, and what still needs the owner.
+
+## Decision
+
+| Layer | Choice |
+|---|---|
+| Rig pipeline | MysteryGodzilla/live2d kit (Apache-2.0) run on Tamsin's existing matted HR master: See-through split → kit layer/part steps → `build`. The kit writes `.moc3` itself (vendored image2live2d + its own writer), so **no Cubism Editor is needed**. Commands: `tools/live2d/README.md`. |
+| Web runtime | **pixi.js 6.5.10 + pixi-live2d-display 0.4.0 (cubism4 build)**, MIT, vendored as UMD files and loaded lazily only in Live2D mode. It is the renderer the rig kit's own viewer uses, so generated models are known to load. |
+| Driver | New `guide-service/widget/live2d-driver.js` (pure maths, unit-tested). It reuses `lipsync.js` (viseme merge/hold, look-ahead, RMS envelope) and `gaze.js` targets, and turns them into Cubism parameters. The library's own motions, blink and breath are switched off, so the driver is the only thing that writes parameters. |
+| Mouth design | VTube Studio vowel conventions: per-vowel (MouthOpenY, MouthForm) targets blended by `lipsync.js` weights, scaled by the audio envelope, never all vowels at 1. `ParamMouthO` is used where the rig has the kit's "O" mouth. |
+| Quality bar | Cchhiillll workflow guide's core parameter set and deformer hierarchy (the kit's rig already emits AngleX/Y/Z, BodyAngleX/Y/Z, EyeL/ROpen, EyeBallX/Y, MouthOpenY/Form, BrowL/RY, Breath, plus smile, cheek, hair/skirt physics, arms, legs). |
+| Cubism Core + Framework bundle | **Never committed** (`cubism4.min.js` too: it bundles the Cubism Framework). A local install script (`tools/live2d/fetch-core.sh`) writes it to a gitignored path for development. For production, the source is `data-live2d-core` (an owner-approved URL). See "Licence" below. |
+| Rollout | Opt-in `data-avatar-mode="live2d"`. The sprite path stays the default until the owner approves. If Core or the model is missing, the widget falls back to sprites. |
+
+## Source matrix
+
+| # | Source | Verdict | Evidence / reason |
+|---|---|---|---|
+| 1 | MysteryGodzilla/live2d | **ADOPT** (as offline pipeline; not vendored into the kit) | Apache-2.0 (GitHub API; LICENSE+NOTICE in repo), commit 77db55c. It emits `model.moc3`, `model3.json`, `physics3.json`, motions and expressions, plus a `.cmo3` for later Cubism Editor work. Its parameter set is the standard Cubism names (rig.py/acting.py). Built-in expressions are happy/tired/blushing/angry/pouting/scared/surprised/crying/excited, with emotion motion groups Happy/Angry/Awkward/Surprise/Think/Question/Curious and taps TapHead/TapBody. It is written for Windows but ran on Linux with settings paths only. One kit bug was found: it forces `HF_HUB_OFFLINE` when a shared HF cache is non-empty; the workaround is a dedicated `hf_home`. GPU use is the See-through split (~12 GB class with the bnb requirements); the build is CPU. With only 1 star it has little community vetting, so outputs are checked by us. |
+| 2 | shitagaki-lab/see-through | **ADOPT** (via the kit, pinned `df019de`) | Apache-2.0, ~6.2k stars. Installed locally in a uv venv (py3.12, torch 2.8 cu128). Its models (layerdiff3d + marigold) download from HF on the first run. The ComfyUI-See-through node was **not** needed and is not used: the kit drives See-through directly, and the shared ComfyUI stays untouched. |
+| 3 | Live2D SDK licensing | **CONSTRAINT** (see Licence) | Proprietary EULA v2.1 (2025-02-03) and Open Software License v1.4 were read. |
+| 4 | Web runtimes | **pixi-live2d-display 0.4.0 + pixi 6.5.10 chosen; the three candidates were REJECTED for now** | live2d-web (heonys): MIT, plain-JS API with optional React, Core 5.3, but its docs show only bundler/ESM install (`pnpm add`); untested with kit-generated moc3. untitled-pixi-live2d-engine: MIT, active, but Pixi v8 + `@pixi/sound` peer, 3.6 MB unpacked, ESM-first. naari3/pixi-live2d-display: MIT, Pixi v8, 7 stars, last push 2025-11. The chosen pair ships UMD browser builds (works from a plain `<script>`, no build), renders into any canvas (Shadow DOM safe), and is the exact pair the rig kit's viewer uses. Upgrade path: untitled-pixi-live2d-engine once a bundled ESM-in-browser build is proven. |
+| 5 | DenchiSoft VTube Studio Lipsync wiki | **ADOPT** (parameter design) | VTS outputs VoiceA/I/U/E/O and VoiceSilence/Volume, which are "never 1 at the same time" and only mix at small values. MouthOpen→ParamMouthOpenY and MouthSmile→ParamMouthForm. We use the same idea: the vowel weights from `lipsync.js` blend fixed (open, form) targets. |
+| 6 | NVIDIA Audio2Face-3D | **REJECT** | SDK MIT, but the models are "Nvidia Open Model" and Audio2Emotion is restricted to use with Audio2Face. It is C++/Python with a GPU (CPU fallback), served via NIM/gRPC, and outputs 3D mesh deformation, joints or blendshape weights. There is no browser runtime, and it would add a GPU service per visitor. Tamsin's emotion already comes from LLM tags, and the TTS already gives word timings and audio. |
+| 7 | Cchhiillll/live2d-workflow-guide | **ADOPT** (quality bar) | Anything that moves gets its own layer; layer groups Head/Hair/Body; fill occluded areas. Deformers Root→Body→Head(Face/Eyes/Brows/Mouth/HairFront/HairSide)+Torso/Arms. Core params AngleX/Y/Z, BodyAngleX/Y/Z, EyeL/ROpen, EyeBallX/Y, MouthOpenY, MouthForm, BrowL/RY, Breath. |
+| 8 | "ChatGPT-only Live2D" part taxonomy | **ADAPT** (fallback only) | The kit already generates the missing variants: closed eyes, open mouths, pout and "O" mouths, blushes, irises. Use the taxonomy (iris/lashes/white/eyelid; upper lip/teeth/lower lip/tongue/cavity) with `tools/concept/generate_krea2.py` only where a split part fails. |
+| 9 | Open-LLM-VTuber / AIRI | **ADOPT** (architecture pattern) | Both are MIT. Their pattern: the LLM emits emotion tags → expressions/motion groups; TTS audio drives the mouth; auto-blink, idle and look-at run apart from speech. The kit's motion group names follow AIRI (`acting.py`). We keep the same split: tag → expression blend, timeline+envelope → mouth, idle scheduler → blink/breath/sway/gaze. |
+
+## Licence: Cubism Core and publication (for the owner)
+
+Facts (Live2D Proprietary Software License Agreement v2.1, 2025-02-03; the Japanese text prevails):
+
+- **Core may not be distributed, disclosed or bundled except as the agreement expressly permits** (§6.2). "Distribution" includes putting the software
+  on a server that third parties reach over the Internet (§1.12/§1.14). Only files listed in the SDK's
+  `RedistributableFiles.txt` may be redistributed, and only under §5.2 conditions plus a Publication License.
+  → `live2dcubismcore.min.js` is never committed here (a test enforces it). Self-hosting it on the live site
+  also counts as distribution: do not do that without checking `RedistributableFiles.txt` and the licence terms.
+- **Publication License:** individuals and Small-Scale Enterprises (latest annual sales under ¥10M, §1.22) are
+  exempt from licence and payment **except for Expandable Applications** (the exemption is discretionary, §2.2).
+- **Expandable Application** (§1.5: "any work having significant expandability"; Live2D's examples include
+  **avatars** and live-streaming apps). **Every** Expandable Application needs Live2D's review, including from exempt
+  small businesses (form: https://www.live2d.jp/eng/application-publication-license/).
+- `vendor/cubism4.min.js` (pixi-live2d-display) bundles the **Cubism Framework**, which is under the Live2D Open Software License
+  (redistributable only on its §2.2 conditions, with its notices intact, §5.7; publication still needs the Publication License, §2.3).
+  The minified bundle carries no notice, so **it is not tracked here either**. `tools/live2d/fetch-core.sh` installs it locally (pinned SHA-256), next to Core.
+- Nothing read addresses `.moc3` files made by tools other than Cubism Editor. Running them still needs Core, so the
+  terms above apply.
+
+Assessment: a website guide showing **one fixed first-party character** is closest to an ordinary embedded
+use. The kit as published lets an integrator point `data-live2d-model` at **any** model and choose among
+characters. That is close to "avatar"-style expandability, so **treat it as a possible Expandable Application**.
+
+Mitigation, chosen by default in this repo:
+1. Core is not in git. Development uses `tools/live2d/fetch-core.sh`, which the developer runs and so accepts Live2D's terms themselves.
+2. Production loads Core only from `data-live2d-core`, an owner-approved source. Loading from Live2D's own CDN
+   (`cubism.live2d.com/sdk-web/cubismcore/…`) means Live2D is the distributor, but it does **not** by itself grant the site a
+   Publication License. It is **owner-gated** together with the Framework bundle's source.
+3. Live2D mode is opt-in and off by default. The public kit ships only Tamsin's first-party model.
+4. **Owner action before any public deploy:** submit the Expandable Application review (or get written confirmation
+   that a single-character site guide is not one), and decide the Core source. Desktop-companion use is a separate
+   review (it is clearly an avatar app).
+
+## Risks and limits
+
+- Auto-rig quality is below a hand-rigged artist model: meshes and deformers are generated. The kit also writes a `.cmo3`, so an
+  artist can open the model in Cubism Editor and refine it (upgrade path).
+- Tamsin's face is small in the full-body art (eyes ~70×50 px at 2×). The kit's head pass re-splits from a 4× image.
+  Ours is Lanczos-upscaled from the HR master: no RealESRGAN-anime model is installed locally.
+- The guide TTS returns word timings, but the server's visemes are coarse. Mouth shapes come from
+  `lipsync.js` letters→vowels over the word timings, scaled by the live RMS envelope.
+
+## Result (2026-12-11, local only)
+
+- **Model:** `guide-service/widget/avatars/tamsin/live2d/` (14 MB). See-through split Tamsin into 18 layers; the head pass
+  re-split her face at 4×; the kit added closed eyes, open/"O"/pout mouths and expression marks. `build` produced 38 parts, 52 parameters,
+  15 physics groups (5 hair sections), 9 expressions and 24 motion groups. It straightened her head by 12.3°. `layers check`:
+  every layer ≤ 6.4k px of outline difference; the jacket straps and buckles are clean.
+- **Runtime:** loads in the widget's Shadow DOM (Core 5.1, PixiJS 6.5.10, WebGL2). The driver sets parameters before
+  physics, so hair and skirt physics react to head sway. Canvas renders at devicePixelRatio (capped at 2).
+- **Evidence** (`docs/live2d/`): `widget.jpg` (in the widget) vs `before-sprites.jpg`; `expressions.jpg` (12 emotions);
+  `vowels.jpg` (closed/A/I/U/E/O mouth morphs); `talking-real-tts.jpg` + trace (four recorded guide TTS lines, 25 s,
+  played through the widget's `/v1/tts` path: mouth OpenY max 0.98, mean 0.35 while speaking, expression switching per
+  sentence); `idle.jpg` + trace (blink, breath 0–1, head/body sway); `reduced-motion.jpg` + trace (blink only: breath,
+  sway and head-follow all exactly 0). The default embed and a missing Core both stay on sprites (checked in Chromium).
+- **Quality limits seen:** the auto-generated open mouth is small, with a light cavity. Pick another with the kit's
+  `parts mouth-sheet` (owner's taste). The blush (`embarrassed`) is faint. Expression offsets live in `live2d-driver.js`
+  `EXPR` and are tuned by eye; the model's own `exp3.json` files are not used, so the driver stays the only source of truth.
+
+## Owner-gated follow-ups
+
+1. Public deploy (live site / hub): GO needed. Before it: decide the Core source and file the Live2D Expandable
+   Application review (or get written confirmation that it isn't one).
+2. Artist upgrade path: commission a hand-rigged model, or have an artist refine the kit's `.cmo3` in Cubism Editor
+   (Editor licence and the artist's terms apply). The driver works with any model that uses standard parameter IDs.
+3. Desktop companion: a separate Live2D licence review (it is clearly an avatar app) plus the open items in `docs/desktop-companion.md`.
+4. Mouth/blush art choice (kit sheets), and whether to commit the `.cmo3` (11 MB) for editor work.

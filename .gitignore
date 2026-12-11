@@ -13,6 +13,7 @@ build/
 guide-service/cache/
 guide-service/voices/
 guide-service/models/
+guide-service/widget/vendor/live2dcubismcore.min.js
 guide-service/bin/
 generated/
 *.wav
@@ -20,3 +21,6 @@ generated/
 *.safetensors
 *.pt
 *.ckpt
+.agentctl/
+.coding-brain/
+guide-service/widget/vendor/cubism4.min.js

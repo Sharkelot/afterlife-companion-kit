@@ -1,0 +1,78 @@
+/* Pure Live2D parameter mapping and motion state. */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.AfterlifeLive2D = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, Number.isFinite(x) ? x : 0));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const ease = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+  const VOWELS = { closed: [0, 0], A: [1, .1], I: [.35, .9], E: [.55, .6], O: [.75, -.5], U: [.3, -.6] };
+  function mouthParams(st, opts) {
+    const weights = st && st.weights || {}, env = clamp(st && st.open !== undefined ? st.open : st && st.env, 0, 1);
+    const total = Object.keys(VOWELS).filter((k) => k !== 'closed').reduce((n, k) => n + clamp(weights[k], 0, 1), 0) || 1;
+    let open = 0, form = 0, o = 0;
+    for (const [k, [y, f]] of Object.entries(VOWELS)) {
+      const w = k === 'closed' ? 0 : clamp(weights[k], 0, 1) / total; open += w * y; form += w * f;
+      if (k === 'O') o += w; if (k === 'U') o += .5 * w;
+    }
+    const out = { ParamMouthOpenY: clamp(open * env, 0, 1), ParamMouthForm: clamp(form * env, -1, 1) };
+    if (opts && (opts.hasMouthO || opts.params && opts.params.has('ParamMouthO'))) out.ParamMouthO = clamp(o * env, 0, 1);
+    return out;
+  }
+  const EXPR = {
+    neutral: {}, happy: { ParamEyeLSmile: .65, ParamEyeRSmile: .65, ParamMouthForm: .35 }, joy: { ParamEyeLSmile: .9, ParamEyeRSmile: .9, ParamEyeLOpen: -.18, ParamEyeROpen: -.18, ParamMouthForm: .55, ParamAngleZ: -4.8 },
+    laugh: { ParamEyeLSmile: 1, ParamEyeRSmile: 1, ParamEyeLOpen: -.65, ParamEyeROpen: -.65, ParamMouthForm: .55, ParamAngleY: 3.0 },
+    tsundere: { ParamBrowLY: .3, ParamBrowRY: -.2, ParamBrowLForm: -.35, ParamBrowRForm: .25, ParamAngleZ: -6.0 }, smug: { ParamEyeLOpen: -.2, ParamEyeROpen: -.2, ParamEyeLSmile: .3, ParamEyeRSmile: .3, ParamMouthForm: .5 }, teasing: { ParamEyeLOpen: -.15, ParamEyeROpen: -.15, ParamMouthForm: .45, ParamAngleX: 6.0 },
+    embarrassed: { ParamCheek: .7, ParamEyeLOpen: -.25, ParamEyeROpen: -.25, ParamBrowLY: .2, ParamBrowRY: .2, ParamAngleZ: 6.0 }, pout: { ParamMouthPout: .7, ParamMouthForm: -.6, ParamBrowLY: -.4, ParamBrowRY: -.4, ParamAngleY: -2.4 }, angry: { ParamBrowLY: -.7, ParamBrowRY: -.7, ParamBrowLForm: -.6, ParamBrowRForm: -.6, ParamMouthForm: -.4, ParamAngleZ: 7.2 },
+    surprised: { ParamEyeLOpen: .3, ParamEyeROpen: .3, ParamBrowLY: .6, ParamBrowRY: .6, ParamMouthOpenY: .35, ParamAngleY: 3.0 }, thinking: { ParamBrowLY: .25, ParamBrowRY: .1, ParamEyeBallX: .25, ParamEyeBallY: .2, ParamAngleX: -4.2 }, wink: { ParamEyeLOpen: -1, ParamEyeROpen: 0, ParamEyeLSmile: .4, ParamMouthForm: .3 },
+    sad: { ParamBrowLY: .35, ParamBrowRY: .35, ParamBrowLForm: .5, ParamBrowRForm: .5, ParamEyeLOpen: -.2, ParamEyeROpen: -.2, ParamAngleY: -4.2 }, sigh: { ParamEyeLOpen: -.4, ParamEyeROpen: -.4, ParamBrowLY: .2, ParamBrowRY: .2, ParamAngleY: -3.0 }, whisper: { ParamEyeLOpen: -.15, ParamEyeROpen: -.15, ParamMouthOpenY: .12, ParamAngleZ: -2.4 }
+  };
+  class ExpressionBlender {
+    constructor(opts) { this.reduced = !!(opts && opts.reduced); this.duration = this.reduced ? 0 : opts && opts.duration || 350; this.current = {}; this.from = {}; this.target = {}; this.started = 0; }
+    set(name, now) { this.from = this.at(now); this.target = EXPR[name] || EXPR.neutral; this.started = now; if (!this.duration) this.from = this.target; }
+    at(now) { const t = this.duration ? ease((now - this.started) / this.duration) : 1, out = {}; for (const k of new Set([...Object.keys(this.from), ...Object.keys(this.target)])) if (!(this.reduced && /^(ParamAngle|ParamBodyAngle)/.test(k))) out[k] = lerp(this.from[k] || 0, this.target[k] || 0, t); this.current = out; return out; }
+  }
+  class IdleScheduler {
+    constructor(opts) { opts = opts || {}; this.rng = opts.rng || Math.random; this.reduced = !!opts.reduced; this.nextBlink = 0; this.blinkAt = 0; this.blinkLen = 190; this.double = false; this.gaze = { x: 0, y: 0 }; this.lastNow = null; }
+    update(now, gaze) {
+      const out = {};
+      if (!this.nextBlink) this.nextBlink = now + 2500 + this.rng() * 3500;
+      if (!this.blinkAt && now >= this.nextBlink) { this.blinkAt = now; this.blinkLen = 190; this.double = this.rng() < .18; }
+      if (this.blinkAt) {
+        const p = (now - this.blinkAt) / this.blinkLen;
+        if (p < 1) out.ParamEyeLOpen = out.ParamEyeROpen = p < .37 ? 1 - ease(p / .37) : ease((p - .37) / .63);
+        else { this.blinkAt = 0; this.nextBlink = now + (this.double ? 150 : 2500 + this.rng() * 3500); this.double = false; }
+      }
+      if (this.reduced) {   // write rest values: the runtime keeps a parameter's last saved value when it is not written
+        out.ParamBreath = out.ParamAngleX = out.ParamAngleY = out.ParamAngleZ = out.ParamBodyAngleX = out.ParamEyeBallX = out.ParamEyeBallY = 0;
+        this.lastNow = null; this.gaze = { x: 0, y: 0 };
+      } else {
+        const dt = this.lastNow === null ? 16 : clamp(now - this.lastNow, 0, 100); this.lastNow = now;
+        const a = 1 - Math.exp(-dt / 180), gx = clamp(gaze && gaze.x, -1, 1), gy = clamp(gaze && gaze.y, -1, 1);
+        this.gaze.x += (gx - this.gaze.x) * a; this.gaze.y += (gy - this.gaze.y) * a;
+        const t = now / 1000;
+        out.ParamBreath = .5 + .5 * Math.sin(t * 2 * Math.PI / 3.5);
+        out.ParamAngleX = 1.2 * Math.sin(t * .37) + this.gaze.x * 2.2; out.ParamAngleY = this.gaze.y * 1.4;
+        out.ParamAngleZ = .6 * Math.sin(t * .29); out.ParamBodyAngleX = .8 * Math.sin(t * .21) + this.gaze.x * .6;
+        out.ParamEyeBallX = this.gaze.x * .8; out.ParamEyeBallY = this.gaze.y * .8;
+      }
+      return out;
+    }
+  }
+  const RANGES = { ParamEyeLOpen: [0, 1], ParamEyeROpen: [0, 1], ParamEyeLSmile: [0, 1], ParamEyeRSmile: [0, 1], ParamBrowLY: [-1, 1], ParamBrowRY: [-1, 1], ParamBrowLForm: [-1, 1], ParamBrowRForm: [-1, 1], ParamMouthForm: [-1, 1], ParamMouthOpenY: [0, 1], ParamMouthO: [0, 1], ParamMouthPout: [0, 1], ParamCheek: [0, 1], ParamCheekPuff: [0, 1], ParamAngleX: [-30, 30], ParamAngleY: [-30, 30], ParamAngleZ: [-30, 30], ParamBodyAngleX: [-10, 10], ParamBodyAngleY: [-10, 10], ParamEyeBallX: [-1, 1], ParamEyeBallY: [-1, 1], ParamBreath: [0, 1] };
+  function compose({ idle = {}, expr = {}, mouth = {}, params, talking = false, mouthBlend = 1 } = {}) {
+    const keys = new Set([...Object.keys(idle), ...Object.keys(expr), ...Object.keys(mouth)]), out = {};
+    for (const k of keys) {
+      if (params && !params.has(k)) continue;
+      const range = RANGES[k] || [-1, 1], blink = k === 'ParamEyeLOpen' || k === 'ParamEyeROpen';
+      let v = (idle[k] || 0) + (expr[k] || 0);
+      if (blink) v = (idle[k] === undefined ? 1 : idle[k]) * (1 + (expr[k] || 0));
+      if (talking && /^ParamMouth/.test(k)) v = mouth[k] === undefined ? v : lerp(v, mouth[k], clamp(mouthBlend, 0, 1));
+      else if (mouth[k] !== undefined && /^ParamMouth/.test(k)) v = lerp(v, mouth[k], .35);
+      out[k] = clamp(v, range[0], range[1]);
+    }
+    return out;
+  }
+  return { VOWELS, EXPR, mouthParams, ExpressionBlender, IdleScheduler, compose, RANGES };
+});

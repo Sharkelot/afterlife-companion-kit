@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Companion Kit — Live2D demo</title>
+  <style>
+    :root { color-scheme: dark; font: 16px/1.5 system-ui, sans-serif; background: #080d18; color: #f6f9fb; }
+    main { max-width: 60rem; margin: auto; padding: 1.5rem; }
+    h1 { color: #73f5d1; }
+  </style>
+</head>
+<body>
+  <main id="welcome">
+    <h1>Live2D Tamsin (opt-in)</h1>
+    <p>Same widget, <code>data-avatar-mode="live2d"</code>. Add <code>?mock=1</code> for the built-in mock API.
+       Needs Cubism Core installed locally (<code>tools/live2d/fetch-core.sh</code>); without it she falls back to sprites.</p>
+  </main>
+  <script>
+    // dev page: the mock flag comes from the query so one page serves both demo modes
+    const s = document.createElement('script');
+    s.src = '/widget/guide.js';
+    Object.assign(s.dataset, { open: '1', tourSite: 'demo', avatarMode: 'live2d' });
+    if (new URLSearchParams(location.search).get('mock') === '1') s.dataset.mock = '1';
+    document.body.appendChild(s);
+  </script>
+</body>
+</html>

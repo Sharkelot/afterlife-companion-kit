@@ -18,6 +18,9 @@ All are optional:
 - `data-tour`: tour JSON URL (default: `tours/tours.json` beside the script).
 - `data-tour-site`: tour key to use instead of hostname matching.
 - `data-avatar`: registered avatar id (default: `tamsin-rook`).
+- `data-avatar-mode="live2d"`: opt into the Live2D rig; sprite frames remain the default.
+- `data-live2d-model`: Cubism 4 model JSON URL/path (default `avatars/tamsin/live2d/model.model3.json`). A missing model falls back to sprites.
+- `data-live2d-core`: URL/path for separately installed `live2dcubismcore.min.js`; defaults to `vendor/live2dcubismcore.min.js`.
 - `data-avatar-focus="x,y,zoom"`: normalized crop focus and zoom for the minimised head bubble.
 - `data-style`: `prism-mint`, `signal-coral`, `neon-magenta`, `acid-volt`, or `holo-violet`.
 - `data-mode`: `auto`, `dark`, or `light`.
@@ -69,3 +72,18 @@ anchored by `mouth.json`) that cross-fade over a static expression frame; expres
 skin patch that hides its own mouth while she talks. Shapes come from server visemes that name vowel shapes, otherwise from the words' letters.
 Smoothing: merge < 50 ms, min hold 70 ms, one-viseme look-ahead, 75 ms ease-in-out cross-fade, audio-RMS envelope (attack 30 ms / release 120 ms)
 scaling openness, scaleY 0.92-1.0 and a 0-1.5 px jaw offset of the mouth layer only. Reduced motion: open/closed only, no scaleY or jaw.
+
+## Live2D (opt-in)
+
+Set `data-avatar-mode="live2d"` on the widget script to use the Live2D runtime. It consumes the same expression tags, smoothed lip-sync state and gaze target as the sprite avatar. The default path remains the sprite rig. PixiJS is vendored under `vendor/`. Cubism Core and `cubism4.min.js` (pixi-live2d-display, which bundles the Live2D Cubism Framework) are Live2D-licensed and excluded. Install Core only after accepting Live2D's licence by running `tools/live2d/fetch-core.sh` from the repository root. A missing Core or model silently falls back to sprites (with one console warning).
+
+### Embed migration notes (Live2D)
+
+- Nothing changes for existing embeds: without `data-avatar-mode="live2d"` the widget never loads PixiJS, Core or the model.
+- To opt in: add `data-avatar-mode="live2d"`. Serve the model folder (`avatars/tamsin/live2d/`, ~14 MB, loaded only in this mode) and a Cubism Core
+  script from a source the site owner has cleared (`data-live2d-core="<url>"`). **Do not self-host Core on a public site** without checking Live2D's
+  licence terms: the EULA counts server hosting for third parties as distribution (`docs/live2d-pivot.md`).
+- `data-live2d-model` lets an integrator point at another Cubism 4 model. A site that lets visitors pick or load arbitrary models is more likely
+  to be a Live2D "Expandable Application" (needs Live2D review): keep to first-party models.
+- Emotion tags, TTS (`words`, optional Rhubarb `cues` `[start, end, shape]` in the `/v1/tts` JSON), gaze and reduced motion drive the rig with no API change.
+- Dev stage: `dev/live2d-stage.html?zoom=4` renders the model at face scale through the same `live2d.js` + driver.

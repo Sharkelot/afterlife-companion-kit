@@ -174,3 +174,10 @@ test('Lipsync without audio (muted): the viseme drives the opening, still smooth
   let s; for (let t = 0; t < 0.6; t += 1 / 60) s = ls.update(t, t * 1000, null);
   assert.ok(s.weights.O > 0.55);
 });
+
+test('visemesFromRhubarb maps Rhubarb mouth poses onto vowel keys (A is shut lips, D is wide open)', () => {
+  const out = L.visemesFromRhubarb([[0, 0.1, 'X'], [0.1, 0.2, 'A'], [0.2, 0.3, 'D'], [0.3, 0.4, 'E'], [0.4, 0.5, 'F'], [0.5, 0.6, 'B']]);
+  assert.deepEqual(out.map((s) => s.v), ['closed', 'closed', 'A', 'O', 'U', 'I']);
+  assert.ok(L.hasShapeVisemes(out), 'a Rhubarb track counts as real shape visemes');
+  assert.equal(L.smoothVisemes(out)[0].start, 0);
+});
