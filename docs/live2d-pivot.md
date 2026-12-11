@@ -98,3 +98,11 @@ Mitigation, chosen by default in this repo:
    (Editor licence and the artist's terms apply). The driver works with any model that uses standard parameter IDs.
 3. Desktop companion: a separate Live2D licence review (it is clearly an avatar app) plus the open items in `docs/desktop-companion.md`.
 4. Mouth/blush art choice (kit sheets), and whether to commit the `.cmo3` (11 MB) for editor work.
+
+## Deploy note (2026-12-11)
+
+The owner gave GO for the two Afterlife High surfaces. The deploy record (serving chain, rollback, evidence) lives in the
+private frontend repo, not here. Two findings apply to any embed. Pixi 6 needs `vendor/pixi-unsafe-eval.min.js` (now loaded
+after `pixi.min.js`) under a CSP without `'unsafe-eval'`. Cubism Core is WebAssembly, so the page CSP needs
+`'wasm-unsafe-eval'` in `script-src`. Without it the widget falls back to sprites. The Expandable Application review is
+still an open owner follow-up.

@@ -313,7 +313,7 @@ button[data-rec=true] .rec{display:inline-block;animation:pulse 1s infinite}
       const stale = () => gen !== this._l2dGen || !this.isConnected;
       try {
         if (!window.Live2DCubismCore) await load(SD.live2dCore || 'vendor/live2dcubismcore.min.js');
-        if (!window.PIXI) await load('vendor/pixi.min.js');
+        if (!window.PIXI) { await load('vendor/pixi.min.js'); await load('vendor/pixi-unsafe-eval.min.js'); }   // no-eval CSP support (Core itself needs 'wasm-unsafe-eval')
         if (!(window.PIXI.live2d && window.PIXI.live2d.Live2DModel)) await load('vendor/cubism4.min.js');
         if (!window.AfterlifeLive2D) await load('live2d-driver.js');
         if (!window.AfterlifeLive2DLoader) await load('live2d.js');
