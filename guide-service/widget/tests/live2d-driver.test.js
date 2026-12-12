@@ -19,7 +19,8 @@ test('lipsync shapes map to distinct vowel tuples and drive the O mouth', () => 
   }
   assert.ok(tuple('I')[1] > .6 && tuple('U')[1] < -.6, 'I spreads, U rounds');
   const p = mouthParams({ weights: { A: 1 }, open: .25 });
-  assert.deepEqual(p, { ParamMouthOpenY: .25, ParamMouthForm: .0125 });
+  assert.deepEqual(p, { ParamMouthOpenY: .25, ParamMouthForm: .025 });   // Form follows sqrt(gain): a quiet syllable keeps its lip shape
+  for (const v of vowels) assert.ok(tuple(v)[0] >= .55, `${v} opens enough to read at a glance`);
 });
 
 test('a fade to or from closed ramps the opening instead of jumping to the full shape', () => {

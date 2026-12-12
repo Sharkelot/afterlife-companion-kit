@@ -8,14 +8,16 @@
   const lerp = (a, b, t) => a + (b - a) * t;
   const ease = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
   // [OpenY, Form, MouthO] per shape, VTube Studio style: A widest, I spread, E between, U/O rounded on the rig's O mouth.
-  const VOWELS = { closed: [0, 0, 0], A: [1, .05, 0], I: [.42, .9, 0], U: [.38, -.8, .55], E: [.66, .45, 0], O: [.82, -.45, 1] };
+  // E/O open to .9 and I/U to .7/.65: the hub's Rhubarb C (EH/AE/EY) lands on E, so a sentence without AA never peaked above ~.66 ("the mouth shrinks" / "too small").
+  const VOWELS = { closed: [0, 0, 0], A: [1, .05, 0], I: [.7, 1, 0], U: [.65, -1, .55], E: [.9, .5, 0], O: [.9, -.5, 1] };
   // st: { weights: shape -> share (closed included, so a fade to/from closed ramps instead of jumping), open: gain 0..1 }
   function mouthParams(st, opts) {
     const weights = st && st.weights || {}, gain = clamp(st && st.open !== undefined ? st.open : st && st.env, 0, 1);
     const total = Object.keys(VOWELS).reduce((n, k) => n + clamp(weights[k], 0, 1), 0);
     let open = 0, form = 0, o = 0;
     if (total > 0) for (const [k, [y, f, r]] of Object.entries(VOWELS)) { const w = clamp(weights[k], 0, 1) / total; open += w * y; form += w * f; o += w * r; }
-    const out = { ParamMouthOpenY: clamp(open * gain, 0, 1), ParamMouthForm: clamp(form * gain, -1, 1) };
+    // Form is lip spread, not opening: it follows sqrt(gain), so a spread I / rounded U keeps its shape on a quieter syllable
+    const out = { ParamMouthOpenY: clamp(open * gain, 0, 1), ParamMouthForm: clamp(form * Math.sqrt(gain), -1, 1) };
     if (opts && (opts.hasMouthO || opts.params && opts.params.has('ParamMouthO'))) out.ParamMouthO = clamp(o * gain, 0, 1);
     return out;
   }

@@ -171,3 +171,64 @@ and a mean/peak/shape-variety band for a whole sentence. All four fail on the ol
 
 **Art limit (owner decision):** at OpenY = 1 the cowboy rig's generated open mouth is still small (48×42 px in the 2560 frame).
 More opening now needs a bigger open-mouth morph from the kit mouth sheets (`parts mouth-sheet`) and a rig rebuild. Parameters alone cannot do it.
+
+## Mouth timing, shrink and size (2026-12-12, owner feedback "mouth animations are still delayed", "mouth shrinks, it's really bad", "mouth is too small")
+
+**Causes, measured on the real guide-TTS lines** (`afterlife-frontend-live2d/docs/live2d-deploy/mouth-latency-20261212/`):
+- **Delay.** The guide calls `/v1/tts` with `with_timing:false`, so each word got a letter-count slot spread over the whole buffer, leading
+  and trailing silence included. Against CTC forced alignment (torchaudio MMS_FA), those slots were off by up to 636 ms (P90 533 ms).
+  The bulk lag was ~0, which is why a single cross-correlation number never showed it. The mouth also opened during pauses.
+- **Shrink.** Openness followed the vowel shape, not loudness. The Live2D gain was `0.6 + 0.4·env`, and the hub's Rhubarb C (EH/AE/EY)
+  maps to vowel E at OpenY 0.66. A sentence without AA ("Who knows? Maybe you will add a page of your own today.") therefore never got
+  past ~0.7: the last-quarter sag. The live-analyser auto-gain also normalised every later syllable against the loudest word. The flat
+  0.6 plateau in the earlier `before.json` is a different thing: that run had no audio for lines 2–3 (rms 0, `words × 0.34 s` spans),
+  so the silent timed path held its fixed 0.6 gain. With audio, the current public build shows the shape-driven shrink.
+
+**Fix (kit and hub, client side; `/v1/tts` unchanged).** The widget already holds the decoded `AudioBuffer` before it plays, so it times
+the mouth from that buffer. This works in public mode too, where the server's whisper timing is switched off.
+- `lipsync.js` (an identical block in kit and hub): `audioEnvelope()` = RMS every 5 ms on the analyser's scale, zero-phase smoothed and
+  normalised to the line's P95 level. `envAt()` samples it. `alignWords()` is one DP over boundary candidates (silent runs, energy minima,
+  a 25 ms grid). Its costs: each word's voiced length vs its letter/syllable share, the energy at each boundary, and punctuation vs pauses.
+- `guide.js`: word timing is `alignWords()` (falls back to letter slots), and openness is the exact envelope at `t + leadMs` (40 ms, the same
+  look-ahead as the shapes, which pays back the MouthFilter) instead of the live analyser. Aligned words drop their punctuation closure,
+  because the real pause is already a gap. The speech clock subtracts `AudioContext.outputLatency` (capped at 0.5 s), so the mouth follows the heard audio
+  (phones and Bluetooth: 50–250 ms).
+- `Lipsync.setTimeline(segs, exact)`: with a precomputed envelope the follower is 10 ms and there is no auto-gain.
+  Gain = gate(0.02–0.08) · (0.6 + 0.4·env^0.4), the same formula in kit `Lipsync` and hub `l2dLip`: loudness shapes the opening while vowels stay wide.
+- `live2d-driver.js` (byte-identical): E/O OpenY 0.9, I 0.7, U 0.65; I/U Form ±1; Form follows √gain, so a quiet I/U keeps its lip shape.
+  `MouthFilter` (28/40 ms) is unchanged; the 40 ms lead covers it.
+
+- **"Too small" on LOCAL.** Local has no `/guide-api`. Its chat replies (`MOCK_REPLIES`) have no prerecorded clip, so they run on the
+  silent timed path. There the hub drove a fixed 0.6, which made gain 0.84 × the small I/E shapes, a typical OpenY of ~0.4.
+  The silent drive is now 0.85 (kit parity). Prerecorded clips (greeting, tour) keep their Rhubarb cues and get the exact envelope.
+- **Art ceiling → candidate rig.** Parameters cannot make the drawn open mouth bigger: at OpenY = 1 it is 48×42 px in the 2560 frame.
+  Taking "too small" as the go-ahead, the cowboy rig was rebuilt with the kit's open and O mouths at 1.4× (67×56 px):
+  `MOUTH_SIZE=1.4 POSE=cowboy tools/live2d/build-tamsin.sh parts build`, about 3 min on CPU, with no new split.
+  It lives in `avatars/tamsin/live2d-cowboy-bigmouth/`. Only `model.moc3`, `model.cdi3.json` and `textures/atlas.png` differ, and the closed mouth is unchanged.
+  The widget default is still `live2d-cowboy/`; the local preview serves the candidate. Work-dir backups: `~/.cache/l2d-work/characters/tamsin-cowboy/layers/full-bigmouth-20261212`
+  and `out/live2d/tamsin-cowboy-full-bigmouth-20261212` (the default `full` was restored and rebuilds byte-identical to the committed model).
+  Montage: `close-after-vowels.jpg` (1×) vs `close-bigmouth-vowels.jpg` (1.4×).
+
+**Result** (same cached audio, 60 fps, mobile profile, real browser; `mouth_trace.py --gpu --truth truth-ctc.json`):
+| | public now (`live2d-alive`) | local before (natural fix) | after (deployed local) |
+|---|---|---|---|
+| rmsCorr (OpenY vs audio level) | 0.376 | 0.287 | **0.632** |
+| per-word lag vs CTC: P90 / median / max | — (letter slots) | 533 / −91 / 636 ms | **100 / −23 / 137 ms** |
+| bulk lag vs analyser / vs heard audio | 0 / −40 ms | 0 / −40 ms | 34 / **−6 ms** |
+| OpenY peak per quarter of the utterance | .92 .85 .95 .63 | .92 .82 .89 .69 | **.97 .96 .98 .90** |
+| OpenY mean per quarter | .35 .30 .36 .26 | .50 .45 .51 .40 | **.57 .63 .67 .55** |
+| OpenY mean / P90 | 0.32 / 0.52 | 0.47 / 0.72 | **0.61 / 0.89** |
+| 60 fps one-frame jumps > 0.25 | 30 | 0 | 0 |
+| formDistinct | 16 | 18 | **20** |
+| LOCAL as the owner uses it: chat reply (silent) mean / P90 | — | 0.41 / 0.76 | **0.59 / 0.88** (0.62 with the 0.85 drive, replica) |
+| LOCAL: Tour line (voiced clip) mean / quarter peaks | — | 0.39 / .96 .64 .79 .72 | **0.50 / .99 .89 .89 .88** |
+Kit path (offline replica `sim_mouth.js`, v1 vowels): rmsCorr 0.61, quarter peaks .92/.88/.97/.98, mean 0.60, formDistinct 20, lag 17 ms, word P90 100 ms.
+
+**Misses, stated plainly:** per-word P90 is 100 ms against an 80 ms target. Tuning flattened at ~100 on these 38 words: phone-based
+weights, syllable-peak matching and the penalty sweeps did not move it. Two of the four largest errors are the one-letter word "I", where the
+CTC truth itself sits ~140 ms after a clean post-pause energy onset. Bulk lag against the analyser is +34 ms by design: it equals the
+40 ms `outputLatency` the clock now compensates. Against the heard audio it is −6 ms.
+
+**Tests:** kit `tests/lipsync.test.js` and hub `audio-timing.test.mjs` (the same 4 tests): envelope zero-phase onset, alignment on
+synthetic speech (leading silence, pause at punctuation, joins on dips), null fallback, exact follower without auto-gain drift.
+`live2d-driver.test.js`: every vowel opens ≥ 0.55, Form follows √gain.

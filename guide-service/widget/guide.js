@@ -75,6 +75,8 @@
     surprised: 'surprised', sigh: 'sad', whisper: 'thinking', thinking: 'thinking', wink: 'wink' };
   // Lip-sync is mouth-only (lipsync.js): the expression frame stays put while small mouth sprites (avatars/tamsin/mouth/) cross-fade on top.
 
+  // seconds between the context clock and what the listener hears (Bluetooth / phones: 50-250 ms); the mouth follows the heard audio
+  const heardLag = (ctx) => Math.min(0.5, Math.max(0, ctx.outputLatency || 0));
   const L_KEYS = ['closed', 'A', 'I', 'E', 'O', 'U'];   // sprite order (matches lipsync.js KEYS)
   const stripTags = (s) => String(s).replace(/\[[a-z _-]{2,20}\]/gi, '').replace(/\s{2,}/g, ' ').trim();
   const sentences = (s) => (String(s).match(/[^.!?…]+[.!?…]+["')\]]*\s*|[^.!?…]+$/g) || []).map((x) => x.trim()).filter(Boolean);
@@ -506,9 +508,12 @@ button[data-rec=true] .rec{display:inline-block;animation:pulse 1s infinite}
         t = tl.clock();
         if (tl._w !== tl.words || tl._v !== tl.visemes) {        // (re)build the viseme timeline: server visemes if any, else letters -> vowels over the word timings
           tl._w = tl.words; tl._v = tl.visemes;
-          ls.setTimeline(this.L.smoothVisemes(this.L.hasShapeVisemes(tl.visemes) ? tl.visemes : this.L.visemesFromWords(tl.words)));
+          // aligned words: the real pauses are already gaps, so punctuation must not add a second closure inside the spoken word
+          const ws = tl.aligned ? tl.words.map((w) => ({ w: String(w.w).replace(/[^A-Za-z0-9']+$/, ''), start: w.start, end: w.end })) : tl.words;
+          ls.setTimeline(this.L.smoothVisemes(this.L.hasShapeVisemes(tl.visemes) ? tl.visemes : this.L.visemesFromWords(ws)), !!tl.env);
         }
-        if (tl.amp && !this.prefs.mute) amp = this.amplitude();   // muted: the analyser reads silence, so the visemes alone drive the opening
+        if (tl.env) amp = this.L.envAt(tl.env, t + this.L.OPTS.leadMs / 1000);   // exact envelope, same look-ahead as the shapes: pays back the Live2D mouth filter
+        else if (tl.amp && !this.prefs.mute) amp = this.amplitude();   // muted: the analyser reads silence, so the visemes alone drive the opening
       }
       const state = ls.update(t, now, amp); this.applyMouth(state);
       if (this.live2d) {   // Live2D wants shape shares (closed included) plus a gain; the sprite weights already carry the gain
@@ -891,9 +896,13 @@ button[data-rec=true] .rec{display:inline-block;animation:pulse 1s infinite}
       if (audio && audio.buffer) {
         const { buffer } = audio; const src = this.ctx.createBufferSource(); src.buffer = buffer; src.connect(this.master);
         const start = this.ctx.currentTime + 0.05; this.sources = [src];
-        this.timeline = { clock: () => this.ctx.currentTime - start, words: audio.words.length ? audio.words : this.estimate(words, buffer.duration), visemes: audio.visemes, amp: true, dur: buffer.duration };
+        // the buffer is in hand: time the mouth from the audio itself (word gaps, energy) instead of letter-count slots
+        const env = this.L && this.L.audioEnvelope ? this.L.audioEnvelope(buffer.getChannelData(0), buffer.sampleRate) : null;
+        const aligned = !audio.words.length && env ? this.L.alignWords(words, env) : null;
+        this.timeline = { clock: () => this.ctx.currentTime - start - heardLag(this.ctx), words: audio.words.length ? audio.words : aligned || this.estimate(words, buffer.duration), visemes: audio.visemes, amp: true, env, aligned: !!aligned, dur: buffer.duration };
         this.renderCaption(it.text, this.timeline.words);
         const ended = new Promise((res) => { src.onended = res; }); src.start(start); await ended;
+        await sleep(heardLag(this.ctx) * 1000);   // the mouth runs on heard time: let the last syllable reach the listener
       } else if (audio && audio.stream) {
         await this.playStream(audio.stream, it, words, gen);
       } else {

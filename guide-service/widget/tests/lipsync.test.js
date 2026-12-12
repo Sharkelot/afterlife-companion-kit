@@ -181,3 +181,47 @@ test('visemesFromRhubarb maps Rhubarb mouth poses onto vowel keys (A is shut lip
   assert.ok(L.hasShapeVisemes(out), 'a Rhubarb track counts as real shape visemes');
   assert.equal(L.smoothVisemes(out)[0].start, 0);
 });
+
+/* ---------- audio-derived timing (identical tests in kit tests/lipsync.test.js and hub audio-timing.test.mjs) ---------- */
+// a fake TTS line: 1 kHz tone bursts ("syllables") with silence between them, at 48 kHz
+function speech(bursts, total, rate = 48000) {
+  const x = new Float32Array(Math.round(total * rate));
+  for (const [a, b, amp = 0.3] of bursts) for (let i = Math.round(a * rate); i < Math.round(b * rate); i++) x[i] = amp * Math.sin(2 * Math.PI * 1000 * i / rate);
+  return x;
+}
+
+test('audioEnvelope: on the analyser scale, zero-phase (onset not delayed), silent outside speech', () => {
+  const e = L.audioEnvelope(speech([[0.3, 0.8]], 1.2), 48000);
+  assert.ok(L.envAt(e, 0.55) > 0.9, 'loud inside the burst');
+  assert.ok(L.envAt(e, 0.1) < 0.01 && L.envAt(e, 1.0) < 0.01, 'silent outside');
+  let half = null; for (let t = 0.2; t < 0.5 && half === null; t += 0.001) if (L.envAt(e, t) >= 0.5) half = t;
+  assert.ok(Math.abs(half - 0.3) < 0.015, `half-rise at ${half.toFixed(3)} s, the burst starts at 0.300`);
+  assert.equal(L.envAt(e, -1), 0); assert.equal(L.envAt(e, 99), 0);
+});
+
+test('alignWords: words land on the real speech, pauses go to punctuation, leading silence is skipped', () => {
+  // "Hello there! I am here." spoken as: [0.25-0.75] pause [1.05-1.25][1.27-1.45][1.47-1.90]
+  const x = speech([[0.25, 0.48], [0.5, 0.75], [1.05, 1.25], [1.27, 1.45], [1.47, 1.9]], 2.3), e = L.audioEnvelope(x, 48000);
+  const w = L.alignWords(['Hello', 'there!', 'I', 'am', 'here.'], e);
+  assert.equal(w.length, 5);
+  assert.ok(Math.abs(w[0].start - 0.25) < 0.03, `first word starts with the audio (${w[0].start}), not at 0`);
+  assert.ok(Math.abs(w[2].start - 1.05) < 0.03, `"I" starts after the pause (${w[2].start})`);
+  assert.ok(Math.abs(w[1].end - 0.75) < 0.03, `"there!" ends where the pause begins (${w[1].end})`);
+  assert.ok(Math.abs(w[3].start - 1.27) < 0.04 && Math.abs(w[4].start - 1.47) < 0.04, `inner joins sit on the energy dips (${w[3].start}, ${w[4].start})`);
+  assert.ok(Math.abs(w[4].end - 1.9) < 0.03, 'last word ends with the audio');
+  for (let i = 1; i < w.length; i++) assert.ok(w[i].start >= w[i - 1].end - 1e-9 && w[i].end > w[i].start, 'ordered, no overlap');
+});
+
+test('alignWords: silence or no words -> null (the caller falls back to letter-count slots)', () => {
+  assert.equal(L.alignWords(['hi'], L.audioEnvelope(new Float32Array(48000), 48000)), null);
+  assert.equal(L.alignWords([], L.audioEnvelope(speech([[0.1, 0.5]], 1), 48000)), null);
+});
+
+test('Lipsync exact envelope: follows the precomputed level within a frame or two, no auto-gain shrink after a loud word', () => {
+  const ls = new L.Lipsync({}); ls.setTimeline(L.KEYS ? [{ start: 0, end: 2, k: 'A' }] : [{ start: 0, end: 2, k: 'D' }], true);
+  for (let i = 0; i <= 10; i++) ls.update(i * 0.016, i * 16, 1);          // a loud word
+  for (let i = 11; i <= 14; i++) ls.update(i * 0.016, i * 16, 0.5);              // then a mid-level one
+  assert.ok(Math.abs(ls.env - 0.5) < 0.05, `env ${ls.env.toFixed(3)} tracks 0.5 within ~50 ms`);
+  for (let i = 15; i <= 200; i++) ls.update(i * 0.016, i * 16, 0.5);
+  assert.ok(Math.abs(ls.env - 0.5) < 0.01, 'and stays there: the level is not re-normalised against the loud word');
+});
