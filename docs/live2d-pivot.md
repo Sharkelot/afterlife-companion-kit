@@ -106,3 +106,33 @@ private frontend repo, not here. Two findings apply to any embed. Pixi 6 needs `
 after `pixi.min.js`) under a CSP without `'unsafe-eval'`. Cubism Core is WebAssembly, so the page CSP needs
 `'wasm-unsafe-eval'` in `script-src`. Without it the widget falls back to sprites. The Expandable Application review is
 still an open owner follow-up.
+
+## Cowboy-shot re-rig (2026-12-11)
+
+The default model is now a **waist-up (VTuber cowboy-shot)** Tamsin: `guide-service/widget/avatars/tamsin/live2d-cowboy/`.
+The full-body model stays at `avatars/tamsin/live2d/` for rollback.
+
+- **Art provenance:** the crop path, with no regeneration and no ComfyUI. It is a crop (box `325,0,1405,1620`, mid-thigh, below the hands) of the same
+  matted master `characters/tamsin-rook/rig/preview.png`. That master is already matted, so its alpha is the cut-out. The crop at the master's own pixels is the
+  1x drawing (LANCZOS 2x/4x as before), so every pass sees the face at **2x the full-body run's density**. The face is ~360 px wide
+  in the master, within the gate. Identity is unchanged: same pixels.
+- **Rebuild:** `POSE=cowboy tools/live2d/build-tamsin.sh art|split|parts|build|install`. The pinned kit only takes the poses
+  `full`/`working`, so the cowboy framing is its own kit character, `tamsin-cowboy`. Split timings were 8m43s for the body pass and 8m41s for the head pass on the 4060 Ti.
+- **Fix found on the way:** See-through's `mouth` layer held most of the face (eyes, nose, skin) as well as the mouth. The kit hides that
+  layer (`mouth_close`) while she talks and fits the open mouth to it, so talking blanked her face to the inpainted grey base
+  and drew the open mouth by her nose. `tools/live2d/trim-mouth.py` keeps `mouth_close` to a polygon round the drawn
+  mouth and bakes the rest into `face`, with the mouth lines inpainted out. `build-tamsin.sh` runs it for the cowboy pose. The
+  full-body rig has the same flaw on a smaller layer and was left as it was (it is only the rollback now).
+
+| | full-body | cowboy |
+|---|---|---|
+| parts / params / physics groups | 38 / 52 / 15 | 35 / 51 / 18 |
+| limbs that bend | 2 arms, 2 legs | 2 arms, 0 legs |
+| hair sections | 5 | 4 |
+| open mouth (generated, 2560 frame) | 27×24 px | 48×42 px (3.1× area) |
+| blush (2560 frame) | 177×63 px | 297×105 px (2.8× area) |
+| iris travel L/R | 0.0048 / 0.0039 | 0.0081 / 0.0071 |
+| head turn read | −12.3° | −12.4° |
+
+**Rollback:** set `data-live2d-model="…/avatars/tamsin/live2d/model.model3.json"` on the widget script, or revert the default path in
+`guide.js`. The hub fork's swap and release rollback are recorded in afterlife-frontend `docs/live2d-deploy/deploy-2026-12-11.md`.

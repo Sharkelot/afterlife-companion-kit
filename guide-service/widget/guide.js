@@ -6,7 +6,7 @@
  *   data-tour-site  force a site key from the tour file (default: match location.hostname)
  *   data-avatar     avatar id (default tamsin-rook); data-avatar-focus="x,y,zoom" (launcher head crop)
  *   data-avatar-mode live2d (opt-in; otherwise the sprite avatar remains active)
- *   data-live2d-model model JSON URL/path (default avatars/tamsin/live2d/model.model3.json)
+ *   data-live2d-model model JSON URL/path (default avatars/tamsin/live2d-cowboy/model.model3.json); full-body: avatars/tamsin/live2d/model.model3.json
  *   data-live2d-core  separately installed Cubism Core script URL/path
  *   data-style      prism-mint | signal-coral | neon-magenta | acid-volt | holo-violet
  *   data-mode       auto | dark | light
@@ -318,7 +318,7 @@ button[data-rec=true] .rec{display:inline-block;animation:pulse 1s infinite}
         if (!window.AfterlifeLive2D) await load('live2d-driver.js');
         if (!window.AfterlifeLive2DLoader) await load('live2d.js');
         if (stale()) { host.remove(); return; }
-        const l2d = await window.AfterlifeLive2DLoader.create(host, { model: new URL(SD.live2dModel || 'avatars/tamsin/live2d/model.model3.json', WIDGET_BASE).href, reduced: reduced() });
+        const l2d = await window.AfterlifeLive2DLoader.create(host, { model: new URL(SD.live2dModel || 'avatars/tamsin/live2d-cowboy/model.model3.json', WIDGET_BASE).href, reduced: reduced() });
         if (stale()) { l2d.destroy(); return; }
         this.live2d = l2d;
         this.live2d.setEmotion(fig.dataset.emo || 'neutral');

@@ -5,6 +5,7 @@
 | `build-tamsin.sh` | Rebuilds Tamsin's Live2D model from the repo's matted master: inputs → commands → `guide-service/widget/avatars/tamsin/live2d/`. |
 | `fetch-core.sh` | Downloads the Live2D-licensed runtime files (Cubism Core and the pinned `cubism4.min.js`, which bundles the Cubism Framework) into gitignored `guide-service/widget/vendor/` for local development. Running it means **you** accept Live2D's Core licence. Never commit the file. |
 | `demo_proxy.py` | Dev server: serves `guide-service/` and forwards `/api/chat`, `/v1/*` to a local guide backend (`--api`), so the demo page talks to one origin. |
+| `trim-mouth.py` | Trims See-through's mouth layer to the drawn mouth and bakes the rest into the face (otherwise talking blanks her face). |
 | `MODEL-README.md` | Provenance note copied next to the built model. |
 
 ## Rebuild the model
@@ -17,6 +18,8 @@ tools/live2d/build-tamsin.sh parts     # CPU: head layers at 2x, neck under face
 tools/live2d/build-tamsin.sh build     # CPU: rig + .moc3/.model3.json/physics/expressions/motions (+ .cmo3)
 tools/live2d/build-tamsin.sh install   # copies the bundle into the widget
 ```
+
+`POSE=cowboy` before any step builds the waist-up framing (kit character `tamsin-cowboy`, installed to `avatars/tamsin/live2d-cowboy/`, the widget default). `trim-mouth.py` is run by its `parts` step: it trims See-through's oversized mouth layer to the mouth.
 
 `L2D_SRC` (default `~/.cache/l2d-src`) and `L2D_WORK` (default `~/.cache/l2d-work`) move the external checkouts and the work project.
 

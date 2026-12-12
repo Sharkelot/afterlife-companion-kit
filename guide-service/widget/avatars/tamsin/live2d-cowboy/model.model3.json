@@ -1,0 +1,219 @@
+{
+  "Version": 3,
+  "FileReferences": {
+    "Moc": "model.moc3",
+    "Textures": [
+      "textures/atlas.png"
+    ],
+    "Physics": "model.physics3.json",
+    "DisplayInfo": "model.cdi3.json",
+    "Motions": {
+      "Idle": [
+        {
+          "File": "model.idle.motion3.json"
+        }
+      ],
+      "Smile": [
+        {
+          "File": "model.smile.motion3.json"
+        }
+      ],
+      "Surprise": [
+        {
+          "File": "model.surprised.motion3.json"
+        }
+      ],
+      "Sad": [
+        {
+          "File": "model.sad.motion3.json"
+        }
+      ],
+      "Angry": [
+        {
+          "File": "model.angry.motion3.json"
+        }
+      ],
+      "Shy": [
+        {
+          "File": "model.shy.motion3.json"
+        }
+      ],
+      "Head_yaw": [
+        {
+          "File": "model.head_yaw.motion3.json"
+        }
+      ],
+      "Head_pitch": [
+        {
+          "File": "model.head_pitch.motion3.json"
+        }
+      ],
+      "Head_roll": [
+        {
+          "File": "model.head_roll.motion3.json"
+        }
+      ],
+      "Head_shake": [
+        {
+          "File": "model.head_shake.motion3.json"
+        }
+      ],
+      "Body_sway": [
+        {
+          "File": "model.body_sway.motion3.json"
+        }
+      ],
+      "Body_bow": [
+        {
+          "File": "model.body_bow.motion3.json"
+        }
+      ],
+      "Arms_raise": [
+        {
+          "File": "model.arms_raise.motion3.json"
+        }
+      ],
+      "Arms_swing": [
+        {
+          "File": "model.arms_swing.motion3.json"
+        }
+      ],
+      "Talk": [
+        {
+          "File": "model.talk.motion3.json"
+        }
+      ],
+      "Smirk": [
+        {
+          "File": "model.smirk.motion3.json"
+        }
+      ],
+      "Cheek": [
+        {
+          "File": "model.cheek.motion3.json"
+        }
+      ],
+      "Look": [
+        {
+          "File": "model.look.motion3.json"
+        }
+      ],
+      "Blink": [
+        {
+          "File": "model.blink.motion3.json"
+        }
+      ],
+      "Brows": [
+        {
+          "File": "model.brows.motion3.json"
+        }
+      ],
+      "Brow_form": [
+        {
+          "File": "model.brow_form.motion3.json"
+        }
+      ],
+      "Sweep": [
+        {
+          "File": "model.sweep.motion3.json"
+        }
+      ],
+      "Happy": [
+        {
+          "File": "model.happy.motion3.json"
+        }
+      ],
+      "Awkward": [
+        {
+          "File": "model.blushing.motion3.json"
+        }
+      ],
+      "TapHead": [
+        {
+          "File": "model.taphead.motion3.json"
+        }
+      ],
+      "TapBody": [
+        {
+          "File": "model.tapbody.motion3.json"
+        }
+      ],
+      "Think": [
+        {
+          "File": "model.brow_form.motion3.json"
+        }
+      ],
+      "Question": [
+        {
+          "File": "model.head_roll.motion3.json"
+        }
+      ],
+      "Curious": [
+        {
+          "File": "model.look.motion3.json"
+        }
+      ]
+    },
+    "Expressions": [
+      {
+        "Name": "happy",
+        "File": "expressions/happy.exp3.json"
+      },
+      {
+        "Name": "tired",
+        "File": "expressions/tired.exp3.json"
+      },
+      {
+        "Name": "blushing",
+        "File": "expressions/blushing.exp3.json"
+      },
+      {
+        "Name": "angry",
+        "File": "expressions/angry.exp3.json"
+      },
+      {
+        "Name": "pouting",
+        "File": "expressions/pouting.exp3.json"
+      },
+      {
+        "Name": "scared",
+        "File": "expressions/scared.exp3.json"
+      },
+      {
+        "Name": "surprised",
+        "File": "expressions/surprised.exp3.json"
+      },
+      {
+        "Name": "crying",
+        "File": "expressions/crying.exp3.json"
+      },
+      {
+        "Name": "excited",
+        "File": "expressions/excited.exp3.json"
+      }
+    ]
+  },
+  "Groups": [
+    {
+      "Target": "Parameter",
+      "Name": "EyeBlink",
+      "Ids": [
+        "ParamEyeLOpen",
+        "ParamEyeROpen"
+      ]
+    },
+    {
+      "Target": "Parameter",
+      "Name": "LipSync",
+      "Ids": [
+        "ParamMouthOpenY"
+      ]
+    }
+  ],
+  "HitAreas": [
+    {
+      "Id": "10_face_base",
+      "Name": "Head"
+    }
+  ]
+}

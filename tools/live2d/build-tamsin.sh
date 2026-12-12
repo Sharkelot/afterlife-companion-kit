@@ -3,13 +3,17 @@
 # Inputs: characters/tamsin-rook/rig/preview.png (matted HR master, RGBA 1792x2688).
 # Tools (outside this repo, pinned): MysteryGodzilla/live2d @ 77db55c, shitagaki-lab/see-through @ df019de.
 # GPU: the two split steps need ~12 GB free. Check the shared ComfyUI queue first (see tools/live2d/README.md).
-# Usage: tools/live2d/build-tamsin.sh [setup|art|split|parts|build|install|all]   (default: all)
+# Usage: [POSE=cowboy] tools/live2d/build-tamsin.sh [setup|art|split|parts|build|install|all]   (default: all)
+# POSE=full (default): head-to-boots, installed to avatars/tamsin/live2d/. POSE=cowboy: waist-up crop of the same master
+# (box 325,0,1405,1620), the master's own pixels as the 1x drawing, installed to avatars/tamsin/live2d-cowboy/.
 set -euo pipefail
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
 SRC=${L2D_SRC:-$HOME/.cache/l2d-src}          # kit + See-through checkouts, venv, HF cache (~25 GB)
 WORK=${L2D_WORK:-$HOME/.cache/l2d-work}       # kit project: layers, out/ (rebuildable)
 KIT=$SRC/live2d
 COMFY_URL=${COMFY_URL:-http://127.0.0.1:8189}
+POSE=${POSE:-full}
+CH=tamsin; [ "$POSE" = full ] || CH=tamsin-$POSE   # the pinned kit only knows the poses full/working: a framing is its own character
 k() { (cd "$WORK" && python3 "$KIT/live2d.py" "$@"); }
 
 setup() {
@@ -49,40 +53,57 @@ src.convert("RGB").resize((3584, 5376), Image.LANCZOS).save(os.path.join(work, "
 EOF
 }
 
+art_cowboy() {   # waist-up crop at the master's own resolution as the 1x drawing (face ~2x the full pose's pixels)
+  python3 - "$REPO/characters/tamsin-rook/rig/preview.png" "$WORK" <<'EOF'
+import os, sys
+from PIL import Image
+src, work = Image.open(sys.argv[1]).convert("RGBA").crop((325, 0, 1405, 1620)), sys.argv[2]
+d = os.path.join(work, "characters/tamsin-cowboy/full"); os.makedirs(d, exist_ok=True); os.makedirs(os.path.join(work, "out/upscale"), exist_ok=True)
+src.save(f"{d}/base.png"); src.save(f"{d}/cutout.png")   # the master is already matted: its alpha is the cut-out
+src.convert("RGB").resize((2160, 3240), Image.LANCZOS).save(f"{d}/base-2x.png")
+src.convert("RGB").resize((4320, 6480), Image.LANCZOS).save(os.path.join(work, "out/upscale/tamsin-cowboy-full-4x.png"))
+EOF
+}
+
 gpu_free() {   # refuse to start while the shared ComfyUI is running a job
   if curl -sf "$COMFY_URL/queue" | grep -q '"queue_running": \[\]'; then return 0; fi
   if curl -sf "$COMFY_URL/queue" >/dev/null; then echo "ComfyUI is busy: wait for its queue to empty" >&2; exit 1; fi
 }
 
 split() {
-  gpu_free; PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True k split tamsin body
-  k layers check tamsin
-  gpu_free; PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True k split tamsin head
+  gpu_free; PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True k split $CH body
+  k layers check $CH
+  gpu_free; PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True k split $CH head
 }
 
 parts() {
-  L=$WORK/characters/tamsin/layers/full
+  L=$WORK/characters/$CH/layers/full
   psd=$(ls -t "$L"/*-seethrough-head.psd | head -1)
-  k layers scale tamsin 2
-  k layers head tamsin "$psd" "$L/head-crop.json"
-  k layers under tamsin neck face
-  k parts closed-eyes tamsin
-  k parts mouth tamsin
-  k parts mouth-oh tamsin
-  k parts mouth-pout tamsin
+  k layers scale $CH 2
+  k layers head $CH "$psd" "$L/head-crop.json"
+  k layers under $CH neck face
+  k parts closed-eyes $CH
+  k parts mouth $CH
+  if [ "$POSE" = cowboy ]; then   # See-through's mouth layer held most of her face: trim it to the mouth, then refit
+    "$SRC/see-through/venv/bin/python" "$REPO/tools/live2d/trim-mouth.py" "$L" 1276 598 1394 571 1410 580 1362 640 1300 642
+    k parts mouth $CH
+  fi
+  k parts mouth-oh $CH
+  k parts mouth-pout $CH
 }
 
-build() { k build tamsin; }
+build() { k build $CH; }
 
 install() {
-  dst=$REPO/guide-service/widget/avatars/tamsin/live2d
-  rm -rf "$dst" && mkdir -p "$dst" && cp -r "$WORK/out/live2d/tamsin-full/model/." "$dst/"
+  dst=$REPO/guide-service/widget/avatars/tamsin/live2d; [ "$POSE" = full ] || dst=$dst-$POSE
+  rm -rf "$dst" && mkdir -p "$dst" && cp -r "$WORK/out/live2d/$CH-full/model/." "$dst/"
   cp "$REPO/tools/live2d/MODEL-README.md" "$dst/README.md"
   echo "installed: $dst ($(du -sh "$dst" | cut -f1))"
 }
 
 case "${1:-all}" in
-  setup|art|split|parts|build|install) "$1" ;;
-  all) setup; art; split; parts; build; install ;;
+  art) if [ "$POSE" = full ]; then art; else "art_$POSE"; fi ;;
+  setup|split|parts|build|install) "$1" ;;
+  all) setup; if [ "$POSE" = full ]; then art; else "art_$POSE"; fi; split; parts; build; install ;;
   *) echo "usage: $0 [setup|art|split|parts|build|install|all]" >&2; exit 2 ;;
 esac

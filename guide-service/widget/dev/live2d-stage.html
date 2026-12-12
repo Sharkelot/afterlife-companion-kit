@@ -16,7 +16,7 @@
   <script>
     const q = new URLSearchParams(location.search), zoom = Number(q.get('zoom') || 1);
     window.stage = AfterlifeLive2DLoader.create(document.getElementById('box'), {
-      model: q.get('model') || '../avatars/tamsin/live2d/model.model3.json',
+      model: q.get('model') || '../avatars/tamsin/live2d-cowboy/model.model3.json',
       reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
     }).then((l2d) => {
       const m = l2d.model, box = document.getElementById('box');
