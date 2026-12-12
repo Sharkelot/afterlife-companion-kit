@@ -26,7 +26,9 @@
   const API = (SD.api || new URL((script && script.src) || location.href, location.href).origin).replace(/\/$/, '');
   const reduceMq = matchMedia('(prefers-reduced-motion: reduce)');
   const reduced = () => reduceMq.matches;
-  const motionSafe = reduced;   // this build has only the OS reduced-motion preference (no ds SAFE/FULL switch)
+  const motionSafe = () => reduced() || document.documentElement.dataset.motion === 'safe';   // a host page's ds SAFE/FULL switch (<html data-motion>)
+  // Live2D idle: full by default, calm (still breathing, blinking, swaying a little) under ds SAFE, rest pose + blinks under OS reduced motion
+  const live2dMotion = () => reduced() ? 'rest' : document.documentElement.dataset.motion === 'safe' ? 'calm' : 'full';
 
   /* ---------- Theme tokens: five palette styles with dark and light variants ---------- */
   // [bg, surface, raised, text, body, label, border, primary, primaryText, secondaryText, tertiaryPop, tertiaryText, onPrimary]
@@ -192,6 +194,8 @@ button[data-rec=true] .rec{display:inline-block;animation:pulse 1s infinite}
 @media(max-width:480px){
   :host{--fh:clamp(150px,24vh,210px)}
   .figure{right:-8px;bottom:calc(var(--sheet,0px) + var(--bar,0px) - 3px)}
+  /* Live2D on a phone: VTuber framing, a bigger bust-up figure standing behind the sheet (which covers her hips) */
+  .figure[data-live2d="true"]{height:calc(var(--fh) * 1.5);right:-14px;bottom:calc(var(--sheet,0px) + var(--bar,0px) - var(--fh) * .42)}
   .panel{right:0;left:0;bottom:var(--bar,0px);width:auto;border-radius:16px 16px 0 0;border-width:1px 0 0}
   .panel::after{display:none}
   .inner{max-height:44dvh}
@@ -287,8 +291,8 @@ button[data-rec=true] .rec{display:inline-block;animation:pulse 1s infinite}
       if (SD.avatarMode === 'live2d') this.loadLive2D();
       this.syncButtons();
       this.setSay(this.greeting(), this.prefs.persona === 'plain' ? 'neutral' : 'tsundere');
-      this.mo = new MutationObserver(() => this.applyTheme());
-      this.mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-mode', 'class'] });
+      this.mo = new MutationObserver(() => { this.applyTheme(); this._live2dReduce && this._live2dReduce(); });   // data-motion: the ds SAFE/FULL switch
+      this.mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-mode', 'data-motion', 'class'] });
       matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => this.applyTheme());
       addEventListener('resize', () => { this.placeRing(); this.measureBar(); });
       this.measureBar(); setTimeout(() => this.measureBar(), 700); addEventListener('load', () => this.measureBar());
@@ -318,12 +322,12 @@ button[data-rec=true] .rec{display:inline-block;animation:pulse 1s infinite}
         if (!window.AfterlifeLive2D) await load('live2d-driver.js');
         if (!window.AfterlifeLive2DLoader) await load('live2d.js');
         if (stale()) { host.remove(); return; }
-        const l2d = await window.AfterlifeLive2DLoader.create(host, { model: new URL(SD.live2dModel || 'avatars/tamsin/live2d-cowboy/model.model3.json', WIDGET_BASE).href, reduced: reduced() });
+        const l2d = await window.AfterlifeLive2DLoader.create(host, { model: new URL(SD.live2dModel || 'avatars/tamsin/live2d-cowboy/model.model3.json', WIDGET_BASE).href, motion: live2dMotion() });
         if (stale()) { l2d.destroy(); return; }
         this.live2d = l2d;
         this.live2d.setEmotion(fig.dataset.emo || 'neutral');
         this.live2d.setVisible(!fig.hidden);
-        this._live2dReduce = () => this.live2d && this.live2d.setReduced(reduced());
+        this._live2dReduce = () => this.live2d && this.live2d.setMotion(live2dMotion());
         reduceMq.addEventListener('change', this._live2dReduce);
       } catch (_) {
         if (gen !== this._l2dGen) return;
@@ -695,7 +699,7 @@ button[data-rec=true] .rec{display:inline-block;animation:pulse 1s infinite}
       if (SD.turnstileSiteKey) { this.caps.chat = true; this.caps.chatStream = true; this.updateMock(); }
       this.chatAbort && this.chatAbort.abort();
       const ac = this.chatAbort = new AbortController();
-      this.setStatus('thinking'); this.setSay('\u2026', 'neutral', message);
+      this.setStatus('thinking'); this.setSay('\u2026', 'thinking', message);   // waiting on Turnstile/LLM reads as thinking, not frozen
       this.announce(`You: ${message}`);
       let full = '', emotion = 'neutral', sentCount = 0, spokenChars = 0;
       const onText = (d) => { full += d; this.setSay(stripTags(full), emotion, message); };

@@ -60,3 +60,12 @@ test('composition clamps values, overrides mouth during speech, and remains fram
     assert.ok(Math.abs(next - previous) <= .2, `${previous} -> ${next}`); previous = next;
   }
 });
+
+test('calm (ds SAFE) stays alive: full breath, damped sway; full mode sways visibly', () => {
+  const range = (motion, k) => { const idle = new IdleScheduler({ motion, rng: () => 0.5 }), v = []; for (let t = 0; t < 12000; t += 50) v.push(idle.update(t, { x: 0, y: 0 })[k]); return Math.max(...v) - Math.min(...v); };
+  assert.ok(range('calm', 'ParamBreath') > .9 && range('full', 'ParamBreath') > .9);
+  assert.ok(range('full', 'ParamAngleX') > 6, 'full head sway is visible (authored idle is ±5.9)');
+  assert.ok(range('calm', 'ParamAngleX') > 2.5 && range('calm', 'ParamAngleX') < range('full', 'ParamAngleX'));
+  assert.equal(range('rest', 'ParamAngleX'), 0); assert.equal(range('rest', 'ParamBreath'), 0);
+  assert.equal(new IdleScheduler({ reduced: true }).motion, 'rest');
+});

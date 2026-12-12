@@ -19,7 +19,7 @@ All are optional:
 - `data-tour-site`: tour key to use instead of hostname matching.
 - `data-avatar`: registered avatar id (default: `tamsin-rook`).
 - `data-avatar-mode="live2d"`: opt into the Live2D rig; sprite frames remain the default.
-- `data-live2d-model`: Cubism 4 model JSON URL/path (default `avatars/tamsin/live2d/model.model3.json`). A missing model falls back to sprites.
+- `data-live2d-model`: Cubism 4 model JSON URL/path (default `avatars/tamsin/live2d-cowboy/model.model3.json`, waist-up; full body: `avatars/tamsin/live2d/model.model3.json`). A missing model falls back to sprites.
 - `data-live2d-core`: URL/path for separately installed `live2dcubismcore.min.js`; defaults to `vendor/live2dcubismcore.min.js`.
 - `data-avatar-focus="x,y,zoom"`: normalized crop focus and zoom for the minimised head bubble.
 - `data-style`: `prism-mint`, `signal-coral`, `neon-magenta`, `acid-volt`, or `holo-violet`.
@@ -86,4 +86,9 @@ Set `data-avatar-mode="live2d"` on the widget script to use the Live2D runtime. 
 - `data-live2d-model` lets an integrator point at another Cubism 4 model. A site that lets visitors pick or load arbitrary models is more likely
   to be a Live2D "Expandable Application" (needs Live2D review): keep to first-party models.
 - Emotion tags, TTS (`words`, optional Rhubarb `cues` `[start, end, shape]` in the `/v1/tts` JSON), gaze and reduced motion drive the rig with no API change.
+- Idle motion has three levels (`live2d-driver.js` `MOTION`): **full** (default: breath, blinks, head/body sway at the rig's authored idle
+  amplitude, gaze), **calm** (when the host page sets `<html data-motion="safe">`, the afterlife ds SAFE FX switch: full breath and blinks,
+  sway and gaze damped to 45%, never frozen) and **rest** (OS `prefers-reduced-motion`: rest pose plus blinks). Changes to `data-motion`
+  apply live. The kit and the afterlife hub fork share this logic (`live2dMotion()` in guide.js). Only the hub's shell actually sets
+  `data-motion`, so a standalone kit page runs **full** unless the host sets it.
 - Dev stage: `dev/live2d-stage.html?zoom=4` renders the model at face scale through the same `live2d.js` + driver.

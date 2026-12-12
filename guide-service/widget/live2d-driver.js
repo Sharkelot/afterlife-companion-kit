@@ -33,8 +33,11 @@
     set(name, now) { this.from = this.at(now); this.target = EXPR[name] || EXPR.neutral; this.started = now; if (!this.duration) this.from = this.target; }
     at(now) { const t = this.duration ? ease((now - this.started) / this.duration) : 1, out = {}; for (const k of new Set([...Object.keys(this.from), ...Object.keys(this.target)])) if (!(this.reduced && /^(ParamAngle|ParamBodyAngle)/.test(k))) out[k] = lerp(this.from[k] || 0, this.target[k] || 0, t); this.current = out; return out; }
   }
+  const MOTION = { full: 1, calm: .45, rest: 0 };   // rest = OS prefers-reduced-motion: rest pose + blinks
   class IdleScheduler {
-    constructor(opts) { opts = opts || {}; this.rng = opts.rng || Math.random; this.reduced = !!opts.reduced; this.nextBlink = 0; this.blinkAt = 0; this.blinkLen = 190; this.double = false; this.gaze = { x: 0, y: 0 }; this.lastNow = null; }
+    constructor(opts) { opts = opts || {}; this.rng = opts.rng || Math.random; this.motion = MOTION[opts.motion] !== undefined ? opts.motion : opts.reduced ? 'rest' : 'full'; this.nextBlink = 0; this.blinkAt = 0; this.blinkLen = 190; this.double = false; this.gaze = { x: 0, y: 0 }; this.lastNow = null; }
+    get reduced() { return this.motion === 'rest'; }
+    set reduced(v) { this.motion = v ? 'rest' : 'full'; }
     update(now, gaze) {
       const out = {};
       if (!this.nextBlink) this.nextBlink = now + 2500 + this.rng() * 3500;
@@ -45,22 +48,26 @@
         else { this.blinkAt = 0; this.nextBlink = now + (this.double ? 150 : 2500 + this.rng() * 3500); this.double = false; }
       }
       if (this.reduced) {   // write rest values: the runtime keeps a parameter's last saved value when it is not written
-        out.ParamBreath = out.ParamAngleX = out.ParamAngleY = out.ParamAngleZ = out.ParamBodyAngleX = out.ParamEyeBallX = out.ParamEyeBallY = 0;
+        out.ParamBreath = out.ParamAngleX = out.ParamAngleY = out.ParamAngleZ = out.ParamBodyAngleX = out.ParamBodyAngleZ = out.ParamEyeBallX = out.ParamEyeBallY = 0;
         this.lastNow = null; this.gaze = { x: 0, y: 0 };
       } else {
         const dt = this.lastNow === null ? 16 : clamp(now - this.lastNow, 0, 100); this.lastNow = now;
         const a = 1 - Math.exp(-dt / 180), gx = clamp(gaze && gaze.x, -1, 1), gy = clamp(gaze && gaze.y, -1, 1);
         this.gaze.x += (gx - this.gaze.x) * a; this.gaze.y += (gy - this.gaze.y) * a;
-        const t = now / 1000;
+        const t = now / 1000, k = MOTION[this.motion];   // calm (ds SAFE) keeps breath + blinks and damps sway/gaze; it never freezes
         out.ParamBreath = .5 + .5 * Math.sin(t * 2 * Math.PI / 3.5);
-        out.ParamAngleX = 1.2 * Math.sin(t * .37) + this.gaze.x * 2.2; out.ParamAngleY = this.gaze.y * 1.4;
-        out.ParamAngleZ = .6 * Math.sin(t * .29); out.ParamBodyAngleX = .8 * Math.sin(t * .21) + this.gaze.x * .6;
-        out.ParamEyeBallX = this.gaze.x * .8; out.ParamEyeBallY = this.gaze.y * .8;
+        // amplitudes follow the rig's authored idle (model.idle.motion3.json: AngleX ±5.9, AngleZ ±3.9, BodyAngleX ≈±3)
+        out.ParamAngleX = k * (4.5 * Math.sin(t * .53) + 1.4 * Math.sin(t * 1.31 + 1) + this.gaze.x * 12);
+        out.ParamAngleY = k * (2 * Math.sin(t * .41 + 2) + this.gaze.y * 9);
+        out.ParamAngleZ = k * (3.2 * Math.sin(t * .29) + .8 * Math.sin(t * .83));
+        out.ParamBodyAngleX = k * (2.6 * Math.sin(t * .21 + .5) + this.gaze.x * 3);
+        out.ParamBodyAngleZ = k * 1.6 * Math.sin(t * .17 + 1.3);
+        out.ParamEyeBallX = this.gaze.x * .9; out.ParamEyeBallY = this.gaze.y * .9;
       }
       return out;
     }
   }
-  const RANGES = { ParamEyeLOpen: [0, 1], ParamEyeROpen: [0, 1], ParamEyeLSmile: [0, 1], ParamEyeRSmile: [0, 1], ParamBrowLY: [-1, 1], ParamBrowRY: [-1, 1], ParamBrowLForm: [-1, 1], ParamBrowRForm: [-1, 1], ParamMouthForm: [-1, 1], ParamMouthOpenY: [0, 1], ParamMouthO: [0, 1], ParamMouthPout: [0, 1], ParamCheek: [0, 1], ParamCheekPuff: [0, 1], ParamAngleX: [-30, 30], ParamAngleY: [-30, 30], ParamAngleZ: [-30, 30], ParamBodyAngleX: [-10, 10], ParamBodyAngleY: [-10, 10], ParamEyeBallX: [-1, 1], ParamEyeBallY: [-1, 1], ParamBreath: [0, 1] };
+  const RANGES = { ParamEyeLOpen: [0, 1], ParamEyeROpen: [0, 1], ParamEyeLSmile: [0, 1], ParamEyeRSmile: [0, 1], ParamBrowLY: [-1, 1], ParamBrowRY: [-1, 1], ParamBrowLForm: [-1, 1], ParamBrowRForm: [-1, 1], ParamMouthForm: [-1, 1], ParamMouthOpenY: [0, 1], ParamMouthO: [0, 1], ParamMouthPout: [0, 1], ParamCheek: [0, 1], ParamCheekPuff: [0, 1], ParamAngleX: [-30, 30], ParamAngleY: [-30, 30], ParamAngleZ: [-30, 30], ParamBodyAngleX: [-10, 10], ParamBodyAngleY: [-10, 10], ParamBodyAngleZ: [-10, 10], ParamEyeBallX: [-1, 1], ParamEyeBallY: [-1, 1], ParamBreath: [0, 1] };
   function compose({ idle = {}, expr = {}, mouth = {}, params, talking = false, mouthBlend = 1 } = {}) {
     const keys = new Set([...Object.keys(idle), ...Object.keys(expr), ...Object.keys(mouth)]), out = {};
     for (const k of keys) {
@@ -74,5 +81,5 @@
     }
     return out;
   }
-  return { VOWELS, EXPR, mouthParams, ExpressionBlender, IdleScheduler, compose, RANGES };
+  return { VOWELS, EXPR, MOTION, mouthParams, ExpressionBlender, IdleScheduler, compose, RANGES };
 });

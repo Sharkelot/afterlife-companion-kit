@@ -5,12 +5,12 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
   function create(box, opts) {
-    const D = window.AfterlifeLive2D, reduced = !!opts.reduced, modelUrl = opts.model;
+    const D = window.AfterlifeLive2D, motion = opts.motion || (opts.reduced ? 'rest' : 'full'), reduced = motion === 'rest', modelUrl = opts.model;
     const canvas = document.createElement('canvas'); canvas.setAttribute('aria-hidden', 'true'); canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
     box.appendChild(canvas);
     const app = new PIXI.Application({ view: canvas, transparent: true, autoStart: false, resizeTo: box, antialias: true, resolution: Math.min(window.devicePixelRatio || 1, 2), autoDensity: true });
     let model = null, destroyed = false, gaze = { x: 0, y: 0 }, lip = null, visible = true, hidden = document.hidden;
-    const expr = new D.ExpressionBlender({ reduced }), idle = new D.IdleScheduler({ reduced });
+    const expr = new D.ExpressionBlender({ reduced }), idle = new D.IdleScheduler({ motion });
     const update = () => {
       if (!model || destroyed || hidden) return;
       const now = performance.now();
@@ -34,7 +34,7 @@
       removeUpdate = () => im.off && im.off('afterMotionUpdate', update);
       im.on('afterMotionUpdate', update);  // before saveParameters + physics, so hair/skirt physics reacts to the driven head/body
       app.ticker.start(); visibility();
-      return { get model() { return model; }, setEmotion(n) { expr.set(n, performance.now()); }, setLipState(s) { lip = s; }, setGaze(x, y) { gaze = { x, y: y == null ? 0 : y }; }, setReduced(v) { idle.reduced = expr.reduced = !!v; expr.duration = v ? 0 : 350; }, setVisible(v) { visible = !!v; visibility(); }, destroy() { destroyed = true; resize ? resize.disconnect() : removeEventListener('resize', fit); document.removeEventListener('visibilitychange', visibility); removeUpdate && removeUpdate(); app.destroy(true, { children: true, texture: false, baseTexture: false }); canvas.remove(); } };
+      return { get model() { return model; }, setEmotion(n) { expr.set(n, performance.now()); }, setLipState(s) { lip = s; }, setGaze(x, y) { gaze = { x, y: y == null ? 0 : y }; }, setMotion(m) { idle.motion = D.MOTION[m] !== undefined ? m : 'full'; expr.reduced = idle.motion === 'rest'; expr.duration = expr.reduced ? 0 : 350; }, setReduced(v) { this.setMotion(v ? 'rest' : 'full'); }, get motion() { return idle.motion; }, setVisible(v) { visible = !!v; visibility(); }, destroy() { destroyed = true; resize ? resize.disconnect() : removeEventListener('resize', fit); document.removeEventListener('visibilitychange', visibility); removeUpdate && removeUpdate(); app.destroy(true, { children: true, texture: false, baseTexture: false }); canvas.remove(); } };
     }).catch((e) => { destroyed = true; resize ? resize.disconnect() : removeEventListener('resize', fit); document.removeEventListener('visibilitychange', visibility); app.destroy(true, { children: true, texture: false, baseTexture: false }); canvas.remove(); throw e; });
   }
   return { create };
