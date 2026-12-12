@@ -212,16 +212,16 @@ the mouth from that buffer. This works in public mode too, where the server's wh
 **Result** (same cached audio, 60 fps, mobile profile, real browser; `mouth_trace.py --gpu --truth truth-ctc.json`):
 | | public now (`live2d-alive`) | local before (natural fix) | after (deployed local) |
 |---|---|---|---|
-| rmsCorr (OpenY vs audio level) | 0.376 | 0.287 | **0.632** |
+| rmsCorr (OpenY vs audio level) | 0.376 | 0.287 | **0.645** |
 | per-word lag vs CTC: P90 / median / max | — (letter slots) | 533 / −91 / 636 ms | **100 / −23 / 137 ms** |
 | bulk lag vs analyser / vs heard audio | 0 / −40 ms | 0 / −40 ms | 34 / **−6 ms** |
 | OpenY peak per quarter of the utterance | .92 .85 .95 .63 | .92 .82 .89 .69 | **.97 .96 .98 .90** |
-| OpenY mean per quarter | .35 .30 .36 .26 | .50 .45 .51 .40 | **.57 .63 .67 .55** |
-| OpenY mean / P90 | 0.32 / 0.52 | 0.47 / 0.72 | **0.61 / 0.89** |
+| OpenY mean per quarter | .35 .30 .36 .26 | .50 .45 .51 .40 | **.57 .63 .66 .55** |
+| OpenY mean / P90 | 0.32 / 0.52 | 0.47 / 0.72 | **0.60 / 0.88** |
 | 60 fps one-frame jumps > 0.25 | 30 | 0 | 0 |
 | formDistinct | 16 | 18 | **20** |
-| LOCAL as the owner uses it: chat reply (silent) mean / P90 | — | 0.41 / 0.76 | **0.59 / 0.88** (0.62 with the 0.85 drive, replica) |
-| LOCAL: Tour line (voiced clip) mean / quarter peaks | — | 0.39 / .96 .64 .79 .72 | **0.50 / .99 .89 .89 .88** |
+| LOCAL as the owner uses it: chat reply (silent) mean / P90 | — | 0.41 / 0.76 | **0.62 / 0.92** |
+| LOCAL: Tour line (voiced clip) mean / quarter peaks | — | 0.39 / .96 .64 .79 .72 | **0.50 / .99 .89 .89 .83** (Q4 = the quiet "Probably." tail) |
 Kit path (offline replica `sim_mouth.js`, v1 vowels): rmsCorr 0.61, quarter peaks .92/.88/.97/.98, mean 0.60, formDistinct 20, lag 17 ms, word P90 100 ms.
 
 **Misses, stated plainly:** per-word P90 is 100 ms against an 80 ms target. Tuning flattened at ~100 on these 38 words: phone-based
