@@ -1,0 +1,47 @@
+{
+ "Type": "Live2D Expression",
+ "FadeInTime": 0.4,
+ "FadeOutTime": 0.5,
+ "Parameters": [
+  {
+   "Id": "ParamFxSparkle",
+   "Value": 1,
+   "Blend": "Add"
+  },
+  {
+   "Id": "ParamBrowLY",
+   "Value": 0.7,
+   "Blend": "Add"
+  },
+  {
+   "Id": "ParamBrowRY",
+   "Value": 0.7,
+   "Blend": "Add"
+  },
+  {
+   "Id": "ParamMouthForm",
+   "Value": 1,
+   "Blend": "Add"
+  },
+  {
+   "Id": "ParamMouthOpenY",
+   "Value": 0.6,
+   "Blend": "Add"
+  },
+  {
+   "Id": "ParamCheek",
+   "Value": 0.4,
+   "Blend": "Add"
+  },
+  {
+   "Id": "ParamAngleY",
+   "Value": 5,
+   "Blend": "Add"
+  },
+  {
+   "Id": "ParamBodyAngleY",
+   "Value": 3,
+   "Blend": "Add"
+  }
+ ]
+}

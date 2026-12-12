@@ -13,6 +13,7 @@ WORK=${L2D_WORK:-$HOME/.cache/l2d-work}       # kit project: layers, out/ (rebui
 KIT=$SRC/live2d
 COMFY_URL=${COMFY_URL:-http://127.0.0.1:8189}
 POSE=${POSE:-full}
+MOUTH_SIZE=${MOUTH_SIZE:-1}                   # open + O mouth size (1.4 = live2d-cowboy-bigmouth candidate, 2026-12-12)
 CH=tamsin; [ "$POSE" = full ] || CH=tamsin-$POSE   # the pinned kit only knows the poses full/working: a framing is its own character
 k() { (cd "$WORK" && python3 "$KIT/live2d.py" "$@"); }
 
@@ -83,12 +84,12 @@ parts() {
   k layers head $CH "$psd" "$L/head-crop.json"
   k layers under $CH neck face
   k parts closed-eyes $CH
-  k parts mouth $CH
+  k parts mouth $CH --size "$MOUTH_SIZE"
   if [ "$POSE" = cowboy ]; then   # See-through's mouth layer held most of her face: trim it to the mouth, then refit
     "$SRC/see-through/venv/bin/python" "$REPO/tools/live2d/trim-mouth.py" "$L" 1276 598 1394 571 1410 580 1362 640 1300 642
-    k parts mouth $CH
+    k parts mouth $CH --size "$MOUTH_SIZE"
   fi
-  k parts mouth-oh $CH
+  k parts mouth-oh $CH --size "$MOUTH_SIZE"
   k parts mouth-pout $CH
 }
 
