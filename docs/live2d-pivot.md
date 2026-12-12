@@ -136,3 +136,38 @@ The full-body model stays at `avatars/tamsin/live2d/` for rollback.
 
 **Rollback:** set `data-live2d-model="…/avatars/tamsin/live2d/model.model3.json"` on the widget script, or revert the default path in
 `guide.js`. The hub fork's swap and release rollback are recorded in afterlife-frontend `docs/live2d-deploy/deploy-2026-12-11.md`.
+
+## Mouth naturalness (2026-12-12, owner feedback "jerky, same shape for every sound, barely opens")
+
+**Cause (measured, not guessed).** The deployed path asks `/v1/tts` for `with_timing:false`, so there are no server
+word timings, server visemes or Rhubarb cues. The widget spreads the words over the clip by letter count. The hub's lip-sync v2
+turns letters into ARPAbet and then Rhubarb shapes; the kit turns letters into vowels. Neither feeds Rhubarb data. The jerk came from the driver:
+`mouthParams()` left `closed` out of its normalisation, so any fade to or from a closed shape jumped straight to the full
+vowel. Nothing smoothed the parameters between frames, and the talk→idle hand-over switched the mouth blend in one frame. Amplitude was
+`shape × max(0.5, env)` with a small consonant shape for most sounds: speech mean OpenY 0.30.
+
+**Fix (shared `live2d-driver.js` + `live2d.js`, byte-identical in kit and hub):**
+- Per-shape `[OpenY, Form, MouthO]` targets (VTube Studio convention): A `[1, .05, 0]`, I `[.42, .9, 0]`, U `[.38, -.8, .55]`,
+  E `[.66, .45, 0]`, O `[.82, -.45, 1]`. Each pair is at least 0.3 apart. U and O drive the rig's `ParamMouthO`.
+- `closed` counts in the blend, so opening and closing ramp with the cross-fade.
+- `MouthFilter`: two cascaded first-order lags (attack 28 ms / release 40 ms) on the final `ParamMouth*` values. Each change
+  is an S-ramp of about 90 ms (10–90 %). Its ~55 ms delay is repaid by a 40 ms shape look-ahead (kit `leadMs`, now also in hub lip-sync v2).
+- Gain: floor 0.6 + 0.4 × RMS envelope on both adapters. Kit and hub now pass shape shares plus the gain, not gain-scaled weights.
+- Not changed: the server timing (the widget does not request it), the sprite path, idle, expressions, gaze, blinks and reduced motion.
+
+**Evidence** (afterlife-frontend `docs/live2d-deploy/mouth-20261212/`): the same recorded guide-TTS lines before and after,
+run through the hub widget on the local hub surface in the desktop Chromium mobile profile (390×844).
+| | before | after |
+|---|---|---|
+| 60 fps (hardware GL, like a phone): largest one-frame OpenY step | 0.59 | 0.145 |
+| 60 fps: one-frame jumps > 0.25 | 28 | 0 |
+| speech OpenY mean / P90 | 0.32 / 0.52 | 0.47 / 0.72 |
+| ParamMouthO peak | 0.81 | 0.84 |
+| mouth-vs-audio lag (cross-correlation) | 0 ms | 17 ms (one frame) |
+| swiftshader (~27 fps): jumps > 0.25 / mean | 31 / 0.30 | 8 / 0.46 |
+| `check_live2d.py --viewport mobile --motion full` `talk_real.open` (silent timed path) | 0.60 | 0.84 |
+The tests in `live2d-driver.test.js` check that the vowel tuples are distinct, that the closed fade ramps, the filter's frame-step and delay bounds,
+and a mean/peak/shape-variety band for a whole sentence. All four fail on the old driver.
+
+**Art limit (owner decision):** at OpenY = 1 the cowboy rig's generated open mouth is still small (48×42 px in the 2560 frame).
+More opening now needs a bigger open-mouth morph from the kit mouth sheets (`parts mouth-sheet`) and a rig rebuild. Parameters alone cannot do it.

@@ -1,22 +1,65 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { EXPR, mouthParams, ExpressionBlender, IdleScheduler, compose } = require('../live2d-driver.js');
+const { EXPR, mouthParams, MouthFilter, ExpressionBlender, IdleScheduler, compose } = require('../live2d-driver.js');
 
 test('expression table covers the chat emotion set', () => {
   for (const name of ['neutral', 'happy', 'joy', 'laugh', 'tsundere', 'smug', 'teasing', 'embarrassed', 'pout', 'angry', 'surprised', 'thinking', 'wink', 'sad', 'sigh', 'whisper']) assert.ok(EXPR[name], name);
 });
 
-test('lipsync cues map to normalized vowel parameters and optional O control', () => {
-  for (const [key, open] of Object.entries({ closed: 0, A: 1, I: .35, E: .55, O: .75, U: .3 })) {
-    const p = mouthParams({ weights: { [key]: 1 }, open: 1 }, { hasMouthO: true });
-    assert.equal(p.ParamMouthOpenY, open, key);
-    if (key === 'O') assert.equal(p.ParamMouthO, 1);
-    if (key === 'U') assert.equal(p.ParamMouthO, .5);
+test('lipsync shapes map to distinct vowel tuples and drive the O mouth', () => {
+  const tuple = (k) => { const p = mouthParams({ weights: { [k]: 1 }, open: 1 }, { hasMouthO: true }); return [p.ParamMouthOpenY, p.ParamMouthForm, p.ParamMouthO]; };
+  assert.deepEqual(tuple('closed'), [0, 0, 0]);
+  assert.equal(tuple('A')[0], 1, 'A opens fully');
+  assert.equal(tuple('O')[2], 1, 'O uses the rig O mouth');
+  const vowels = ['A', 'I', 'U', 'E', 'O'];
+  for (const a of vowels) for (const b of vowels) if (a < b) {
+    const d = Math.hypot(...tuple(a).map((v, i) => v - tuple(b)[i]));
+    assert.ok(d > .3, `${a} vs ${b} too similar (${d.toFixed(2)})`);
   }
-  assert.deepEqual(mouthParams({ weights: { A: 1 }, open: .25 }), { ParamMouthOpenY: .25, ParamMouthForm: .025 });
-  const blend = mouthParams({ weights: { A: 1, I: 1, E: 1, O: 1, U: 1 }, open: 1 });
-  assert.ok(blend.ParamMouthOpenY < 1);
+  assert.ok(tuple('I')[1] > .6 && tuple('U')[1] < -.6, 'I spreads, U rounds');
+  const p = mouthParams({ weights: { A: 1 }, open: .25 });
+  assert.deepEqual(p, { ParamMouthOpenY: .25, ParamMouthForm: .0125 });
+});
+
+test('a fade to or from closed ramps the opening instead of jumping to the full shape', () => {
+  const ys = [0, .1, .25, .5, .75, 1].map((t) => mouthParams({ weights: { closed: 1 - t, A: t }, open: 1 }).ParamMouthOpenY);
+  assert.deepEqual(ys, [0, .1, .25, .5, .75, 1]);
+  assert.equal(mouthParams({ weights: {}, open: 1 }).ParamMouthOpenY, 0);
+});
+
+test('mouth filter: no one-frame steps, ~50 ms delay, settles, leaves other params alone', () => {
+  const f = new MouthFilter(); let prev = f.update({ ParamMouthOpenY: 0, ParamAngleX: 3 }, 0).ParamMouthOpenY, half = null, maxStep = 0;
+  for (let t = 16; t <= 400; t += 16) {
+    const out = f.update({ ParamMouthOpenY: t < 200 ? 1 : 0, ParamAngleX: 3 }, t);
+    assert.equal(out.ParamAngleX, 3);
+    maxStep = Math.max(maxStep, Math.abs(out.ParamMouthOpenY - prev)); prev = out.ParamMouthOpenY;
+    if (half === null && out.ParamMouthOpenY >= .5) half = t;
+    if (t === 192) assert.ok(out.ParamMouthOpenY > .95, 'opens fully within ~190 ms');
+  }
+  assert.ok(maxStep <= .3, `max frame step ${maxStep.toFixed(2)}`);
+  assert.ok(half <= 64, `half-open after ${half} ms (sync budget)`);
+  assert.ok(prev < .05, 'closes again');
+});
+
+test('speech through lipsync -> driver -> filter is smooth, wide and shape-varied', () => {
+  const L = require('../lipsync.js');
+  const words = 'Hello there, I can show you around the wiki and the moon garden today.'.split(' ');
+  let t = 0; const timed = words.map((w) => { const d = .09 * Math.max(2, w.length); const o = { w, start: t, end: t + d }; t += d; return o; });
+  const ls = new L.Lipsync(); ls.setTimeline(L.smoothVisemes(L.visemesFromWords(timed)));
+  const f = new MouthFilter(), ys = [], forms = new Set(); let prev = 0, maxStep = 0, oMax = 0;
+  for (let ms = 0; ms < t * 1000; ms += 16) {
+    const st = ls.update(ms / 1000, ms, .5 + .5 * Math.abs(Math.sin(ms / 90)));
+    const e = L.easeInOut(st.p), w = { [st.from]: 1 - e }; w[st.to] = (w[st.to] || 0) + e;
+    const out = f.update(compose({ mouth: mouthParams({ weights: w, open: st.open, active: st.active, patch: st.patch }, { hasMouthO: true }), talking: st.active, mouthBlend: st.patch }), ms);
+    const y = out.ParamMouthOpenY || 0; ys.push(y); maxStep = Math.max(maxStep, Math.abs(y - prev)); prev = y;
+    if (y > .2) forms.add(Math.round(out.ParamMouthForm * 5)); oMax = Math.max(oMax, out.ParamMouthO || 0);
+  }
+  const mean = ys.reduce((a, b) => a + b, 0) / ys.length;
+  assert.ok(maxStep <= .3, `frame step ${maxStep.toFixed(2)}`);
+  assert.ok(mean > .4, `speech mean OpenY ${mean.toFixed(2)} (was ~0.25)`);
+  assert.ok(Math.max(...ys) > .9, 'stressed vowels open near 1');
+  assert.ok(forms.size >= 4 && oMax > .5, `distinct lip shapes (${forms.size} forms, O ${oMax.toFixed(2)})`);
 });
 
 test('expression fades monotonically to its target and wink closes one eye', () => {

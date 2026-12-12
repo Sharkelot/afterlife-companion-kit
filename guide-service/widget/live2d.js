@@ -10,14 +10,14 @@
     box.appendChild(canvas);
     const app = new PIXI.Application({ view: canvas, transparent: true, autoStart: false, resizeTo: box, antialias: true, resolution: Math.min(window.devicePixelRatio || 1, 2), autoDensity: true });
     let model = null, destroyed = false, gaze = { x: 0, y: 0 }, lip = null, visible = true, hidden = document.hidden;
-    const expr = new D.ExpressionBlender({ reduced }), idle = new D.IdleScheduler({ motion });
+    const expr = new D.ExpressionBlender({ reduced }), idle = new D.IdleScheduler({ motion }), mouthF = new D.MouthFilter();
     const update = () => {
       if (!model || destroyed || hidden) return;
       const now = performance.now();
       const core = model.internalModel.coreModel;
       const present = new Set(Object.keys(D.RANGES).filter((id) => core.getParameterIndex(id) >= 0));
       const m = D.mouthParams(lip, { params: present });
-      const values = D.compose({ idle: idle.update(now, gaze), expr: expr.at(now), mouth: m, params: present, talking: !!(lip && lip.active), mouthBlend: lip ? lip.patch : 0 });
+      const values = mouthF.update(D.compose({ idle: idle.update(now, gaze), expr: expr.at(now), mouth: m, params: present, talking: !!(lip && lip.active), mouthBlend: lip ? lip.patch : 0 }), now);
       for (const [id, value] of Object.entries(values)) model.internalModel.coreModel.setParameterValueById(id, value);
     };
     let removeUpdate;
