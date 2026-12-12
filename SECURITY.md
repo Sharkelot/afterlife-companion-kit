@@ -17,7 +17,8 @@ The FastAPI backend and `publicmode.py` controls are an experimental self-hosted
 
 `GUIDE_E2E_MODE=1` skips only the Turnstile verification step and only when both the configured `GUIDE_E2E_BIND`
 and the request's server and client addresses are loopback IPs. The application refuses to start if the E2E bind is
-missing or non-loopback. Origin checks, public path allowlists, request limits, rate limits, concurrency controls,
+missing or non-loopback. Requests carrying proxy headers (`X-Forwarded-For`, `X-Real-IP`, `Forwarded`,
+`CF-Connecting-IP`) never bypass, because a loopback reverse proxy would make public traffic look local. Origin checks, public path allowlists, request limits, rate limits, concurrency controls,
 guard checks, output sanitizing, and signed TTS token checks remain active. Keep this flag off for every deployed
 instance; it exists only for the local `make e2e` harness.
 

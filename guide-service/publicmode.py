@@ -221,6 +221,9 @@ def e2e_turnstile_bypass(request) -> bool:
     """Only skip Turnstile when both the configured bind and request endpoints are loopback."""
     if not E2E_MODE:
         return False
+    # A loopback reverse proxy (tunnel/nginx) makes public traffic look local; proxied requests never bypass.
+    if any(request.headers.get(h) for h in ("x-forwarded-for", "x-real-ip", "forwarded", "cf-connecting-ip")):
+        return False
     try:
         server_host = request.scope["server"][0]
         client_host = request.client.host

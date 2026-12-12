@@ -446,10 +446,11 @@ def main():
             results["tests"]["2_real_chat"] = {
                 "pass": bool(speaking.strip())
                 and len(speaking) > 25
-                and emotion != "neutral"
-                and any(e["type"] == "sentence" and e["has_tts_token"] for e in chat_events),
+                # Assert the streamed emotion tag, not the DOM: the avatar returns to neutral once speech ends.
+                and any(e["type"] == "sentence" and e.get("emotion") and e["has_tts_token"] for e in chat_events),
                 "chars": len(speaking),
                 "emotion": emotion,
+                "stream_emotions": sorted({e["emotion"] for e in chat_events if e.get("emotion")}),
             }
             results["tests"]["3_real_tts_mouth"] = {
                 "pass": len(tts_responses) > 0

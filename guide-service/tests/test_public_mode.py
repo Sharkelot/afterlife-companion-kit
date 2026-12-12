@@ -241,7 +241,7 @@ def test_e2e_bypass_is_loopback_only(monkeypatch):
     monkeypatch.setattr(module.publicmode, "TURNSTILE_SECRET", "secret")
     payload = module.ChatRequest(message="hello", session_id="s")
 
-    def request(server, client_ip):
+    def request(server, client_ip, headers=()):
         return Request(
             {
                 "type": "http",
@@ -250,13 +250,15 @@ def test_e2e_bypass_is_loopback_only(monkeypatch):
                 "scheme": "https",
                 "method": "POST",
                 "path": "/api/chat",
-                "headers": [],
+                "headers": list(headers),
             }
         )
 
     loopback = ".".join(("127", "0", "0", "1"))
     assert module.publicmode.e2e_turnstile_bypass(request(loopback, loopback))
     assert not module.publicmode.e2e_turnstile_bypass(request(loopback, "203.0.113.9"))
+    proxied = [(b"x-forwarded-for", b"203.0.113.9")]
+    assert not module.publicmode.e2e_turnstile_bypass(request(loopback, loopback, proxied))
     with pytest.raises(HTTPException) as exc:
         module.check_turnstile(payload, "203.0.113.9", request(loopback, "203.0.113.9"))
     assert exc.value.status_code == 403
