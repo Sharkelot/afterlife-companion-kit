@@ -3,10 +3,13 @@ import importlib.util
 import io
 import json
 import os
+import subprocess
+import sys
 import wave
 from pathlib import Path
 
 import pytest
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 os.environ.setdefault("GUIDE_QUEUE_WAIT_S", "0.05")
@@ -16,6 +19,7 @@ os.environ.setdefault("GUIDE_TURNSTILE_SITE_KEY", "")
 os.environ.setdefault("GUIDE_TURNSTILE_SECRET", "")
 os.environ.setdefault("GUIDE_PUBLIC_MODE", "0")
 os.environ.setdefault("GUIDE_PUBLIC_SECRET", "")
+os.environ["GUIDE_E2E_MODE"] = "0"
 
 SPEC = importlib.util.spec_from_file_location("guide_tts_app", Path(__file__).parents[1] / "app.py")
 module = importlib.util.module_from_spec(SPEC)
@@ -226,6 +230,52 @@ def test_turnstile_enforced_when_configured(monkeypatch):
     response = client.post("/api/chat/stream", json={**payload, "turnstile": "tok"})
     assert response.status_code == 200
     assert module.guard.REFUSAL in response.text
+
+
+def test_e2e_bypass_is_loopback_only(monkeypatch):
+    from starlette.requests import Request
+
+    monkeypatch.setattr(module.publicmode, "PUBLIC_MODE", True)
+    monkeypatch.setattr(module.publicmode, "E2E_MODE", True)
+    monkeypatch.setattr(module.publicmode, "TURNSTILE_SITE_KEY", "site")
+    monkeypatch.setattr(module.publicmode, "TURNSTILE_SECRET", "secret")
+    payload = module.ChatRequest(message="hello", session_id="s")
+
+    def request(server, client_ip):
+        return Request(
+            {
+                "type": "http",
+                "server": (server, 18901),
+                "client": (client_ip, 1),
+                "scheme": "https",
+                "method": "POST",
+                "path": "/api/chat",
+                "headers": [],
+            }
+        )
+
+    loopback = ".".join(("127", "0", "0", "1"))
+    assert module.publicmode.e2e_turnstile_bypass(request(loopback, loopback))
+    assert not module.publicmode.e2e_turnstile_bypass(request(loopback, "203.0.113.9"))
+    with pytest.raises(HTTPException) as exc:
+        module.check_turnstile(payload, "203.0.113.9", request(loopback, "203.0.113.9"))
+    assert exc.value.status_code == 403
+
+
+def test_e2e_mode_is_off_by_default():
+    assert not module.publicmode.E2E_MODE
+
+
+def test_e2e_mode_refuses_non_loopback_bind():
+    env = {**os.environ, "GUIDE_E2E_MODE": "1", "GUIDE_E2E_BIND": "0.0.0.0"}
+    result = subprocess.run(
+        [sys.executable, "-c", "import sys; sys.path.insert(0, 'guide-service'); import publicmode"],
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode != 0
+    assert "refuses to start" in result.stderr
 
 
 # --- Rate / concurrency ----------------------------------------------------------

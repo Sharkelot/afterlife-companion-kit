@@ -24,3 +24,4 @@ generated/
 .agentctl/
 .coding-brain/
 guide-service/widget/vendor/cubism4.min.js
+tools/e2e/artifacts/

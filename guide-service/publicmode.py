@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import ipaddress
 import json
 import logging
 import os
@@ -27,6 +28,14 @@ import time
 from urllib.parse import urlsplit
 
 PUBLIC_MODE = os.getenv("GUIDE_PUBLIC_MODE", "0") in {"1", "true", "yes", "on"}
+E2E_MODE = os.getenv("GUIDE_E2E_MODE", "0") in {"1", "true", "yes", "on"}
+E2E_BIND = os.getenv("GUIDE_E2E_BIND", "")
+if E2E_MODE:
+    try:
+        if not E2E_BIND or not ipaddress.ip_address(E2E_BIND).is_loopback:
+            raise ValueError
+    except ValueError:
+        raise SystemExit("GUIDE_E2E_MODE refuses to start: GUIDE_E2E_BIND must be a loopback IP address") from None
 SECRET_KEY = os.getenv("GUIDE_PUBLIC_SECRET", "")
 TTS_TOKEN_TTL_S = min(120, max(1, int(os.getenv("GUIDE_TTS_TOKEN_TTL_S", "120"))))
 TURNSTILE_SITE_KEY = os.getenv("GUIDE_TURNSTILE_SITE_KEY", "")
@@ -206,6 +215,18 @@ def verify_tts_token(token: str, sentence: str, session_id: str) -> bool:
 
 def turnstile_enabled() -> bool:
     return bool(TURNSTILE_SITE_KEY and TURNSTILE_SECRET)
+
+
+def e2e_turnstile_bypass(request) -> bool:
+    """Only skip Turnstile when both the configured bind and request endpoints are loopback."""
+    if not E2E_MODE:
+        return False
+    try:
+        server_host = request.scope["server"][0]
+        client_host = request.client.host
+        return ipaddress.ip_address(server_host).is_loopback and ipaddress.ip_address(client_host).is_loopback
+    except (KeyError, TypeError, ValueError, AttributeError):
+        return False
 
 
 def allowed_origin(origin: str) -> bool:

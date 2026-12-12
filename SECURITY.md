@@ -13,6 +13,14 @@ The FastAPI backend and `publicmode.py` controls are an experimental self-hosted
 - Treat prompt instructions, sanitization, CORS, and rate limits as defense-in-depth only—not as security boundaries.
 - Obtain consent and rights for voice recordings; do not clone a voice without explicit authorization.
 
+## Loopback E2E mode
+
+`GUIDE_E2E_MODE=1` skips only the Turnstile verification step and only when both the configured `GUIDE_E2E_BIND`
+and the request's server and client addresses are loopback IPs. The application refuses to start if the E2E bind is
+missing or non-loopback. Origin checks, public path allowlists, request limits, rate limits, concurrency controls,
+guard checks, output sanitizing, and signed TTS token checks remain active. Keep this flag off for every deployed
+instance; it exists only for the local `make e2e` harness.
+
 ## Reporting
 
 Please report vulnerabilities privately to the repository owner through GitHub's private vulnerability reporting feature when available. Do not publish exploit details before a fix is available.
