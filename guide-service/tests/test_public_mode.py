@@ -1,3 +1,4 @@
+import base64
 import hashlib
 import importlib.util
 import io
@@ -256,6 +257,7 @@ def test_e2e_bypass_is_loopback_only(monkeypatch):
 
     loopback = ".".join(("127", "0", "0", "1"))
     assert module.publicmode.e2e_turnstile_bypass(request(loopback, loopback))
+    assert not module.check_turnstile(payload, loopback, request(loopback, loopback))
     assert not module.publicmode.e2e_turnstile_bypass(request(loopback, "203.0.113.9"))
     proxied = [(b"x-forwarded-for", b"203.0.113.9")]
     assert not module.publicmode.e2e_turnstile_bypass(request(loopback, loopback, proxied))
@@ -379,3 +381,92 @@ def test_privacy_log_masks_ip():
     assert module.publicmode._mask_ip("192.168.1.55") == "192.168.*.*"
     assert module.publicmode._mask_ip(None) == "unknown"
     assert module.publicmode._mask_ip("fe80::1") == "unknown"
+
+
+def test_chat_grant_sign_verify_and_replay(monkeypatch):
+    pm = module.publicmode
+    monkeypatch.setattr(pm, "SECRET_KEY", "test-secret")
+    pm._used_grants.clear()
+    grant, expires = pm.issue_chat_grant("1.2.3.4", "UA")
+    assert expires > 0 and pm.verify_chat_grant(grant, "1.2.3.4", "UA")
+    assert not pm.verify_chat_grant(grant, "1.2.3.4", "UA")
+
+
+def test_chat_grant_rejects_tamper_ip_ua_expiry_and_tts(monkeypatch):
+    pm = module.publicmode
+    monkeypatch.setattr(pm, "SECRET_KEY", "test-secret")
+    pm._used_grants.clear()
+    grant, _ = pm.issue_chat_grant("1.2.3.4", "UA")
+    payload, sig = grant.rsplit(".", 1)
+    raw = base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)).decode()
+    tampered = base64.urlsafe_b64encode(raw.replace('"g":1', '"g":2').encode()).decode().rstrip("=")
+    assert not pm.verify_chat_grant(tampered + "." + sig, "1.2.3.4", "UA")
+    assert not pm.verify_chat_grant("!!." + sig, "1.2.3.4", "UA")
+    assert not pm.verify_chat_grant(grant, "5.6.7.8", "UA")
+    assert not pm.verify_chat_grant(grant, "1.2.3.4", "other")
+    assert not pm.verify_chat_grant(pm.issue_tts_token("Hi", "s"), "1.2.3.4", "UA")
+    current = pm.time.time
+    monkeypatch.setattr(pm.time, "time", lambda: current() + pm.CHAT_GRANT_TTL_S + 1)
+    assert not pm.verify_chat_grant(grant, "1.2.3.4", "UA")
+
+
+def test_chat_grant_from_before_restart_is_refused(monkeypatch):
+    pm = module.publicmode
+    monkeypatch.setattr(pm, "SECRET_KEY", "test-secret")
+    grant, _ = pm.issue_chat_grant("1.2.3.4", "UA")
+    monkeypatch.setattr(pm, "_GRANT_EPOCH", "new-process-epoch")
+    assert not pm.verify_chat_grant(grant, "1.2.3.4", "UA")
+
+
+def test_stream_rotates_grants_after_one_turnstile(monkeypatch):
+    pm = module.publicmode
+    monkeypatch.setattr(module.guard, "_classifier", lambda text: 0.0)
+    monkeypatch.setattr(pm, "PUBLIC_MODE", True)
+    monkeypatch.setattr(pm, "SECRET_KEY", "test-secret")
+    monkeypatch.setattr(pm, "TURNSTILE_SITE_KEY", "site")
+    monkeypatch.setattr(pm, "TURNSTILE_SECRET", "secret")
+    monkeypatch.setattr(module, "chat_rate_limited", lambda ip: False)
+    monkeypatch.setattr(pm, "rate_check", lambda key, limit: True)
+    pm._used_grants.clear()
+    checked = []
+    def verify(token, ip):
+        checked.append(token)
+        return token == "good"
+    monkeypatch.setattr(pm, "verify_turnstile", verify)
+
+    class Upstream:
+        def __enter__(self): return self
+        def __exit__(self, *args): return False
+        def raise_for_status(self): pass
+        def iter_lines(self):
+            yield 'data: {"choices":[{"delta":{"content":"Hello there. "}}]}'
+            yield "data: [DONE]"
+
+    monkeypatch.setattr(module.httpx, "stream", lambda *args, **kwargs: Upstream())
+
+    def ask(grant=None, **auth):
+        client.cookies.clear()
+        headers = {"Cookie": f"{pm.GRANT_COOKIE}={grant}"} if grant else {}
+        response = client.post("/api/chat/stream", json={"message": "Where is the hub?", "session_id": "s", **auth},
+                               headers=headers)
+        if response.status_code != 200:
+            assert "set-cookie" not in response.headers
+            return response.status_code, None
+        events = [json.loads(line[6:]) for line in response.text.splitlines() if line.startswith("data: {")]
+        assert events[0]["type"] == "grant" and set(events[0]) == {"type", "expires"}
+        cookie = response.headers["set-cookie"]
+        for attr in ("HttpOnly", "Secure", "SameSite=strict", "Max-Age="):
+            assert attr.lower() in cookie.lower()
+        assert "path=" not in cookie.lower()
+        assert pm.GRANT_COOKIE + "=" in cookie
+        return 200, cookie.split(";", 1)[0].split("=", 1)[1].strip('"')
+
+    assert ask()[0] == 403
+    status, grant = ask(turnstile="good")
+    assert status == 200
+    for _ in range(10):
+        status, next_grant = ask(grant=grant)
+        assert status == 200 and next_grant != grant
+        assert ask(grant=grant)[0] == 403
+        grant = next_grant
+    assert checked == ["good"]

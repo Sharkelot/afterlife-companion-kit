@@ -782,10 +782,22 @@ button[data-rec=true] .rec{display:inline-block;animation:pulse 1s infinite}
         } catch (e) { finish(null, e); }
       });
     }
+    loadGrant() {
+      try { return Number(localStorage.getItem('ahg.grantExp')) * 1000 > Date.now() + 5000; } catch (e) { return false; }
+    }
+    saveGrant(ev) {
+      try { if (ev && ev.expires) localStorage.setItem('ahg.grantExp', String(ev.expires)); else localStorage.removeItem('ahg.grantExp'); } catch (e) { /* storage blocked: Turnstile each turn */ }
+    }
     async streamChat(message, signal, onText, onSentence) {
-      const turnstile = await this.getTurnstileToken(signal);
-      const r = await fetch(`${API}/api/chat/stream`, { method: 'POST', signal, headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
-        body: JSON.stringify({ message, plain: this.prefs.persona === 'plain', session_id: this.sessionId, turnstile }) });
+      let grant = this.loadGrant(), r;
+      for (;;) {
+        const turnstile = grant ? undefined : await this.getTurnstileToken(signal);
+        if (grant) this.saveGrant(null);
+        r = await fetch(`${API}/api/chat/stream`, { method: 'POST', signal, headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+          body: JSON.stringify({ message, plain: this.prefs.persona === 'plain', session_id: this.sessionId, turnstile }) });
+        if (r.status === 403 && grant) { grant = false; continue; }
+        break;
+      }
       if (!r.ok || !r.body) { const er = new Error('chat stream ' + r.status); er.status = r.status; throw er; }
       const rd = r.body.getReader(); const dec = new TextDecoder(); let buf = ''; let finished = false;
       const handle = (raw) => {
@@ -793,6 +805,7 @@ button[data-rec=true] .rec{display:inline-block;animation:pulse 1s infinite}
         if (!data) return;
         let ev; try { ev = JSON.parse(data); } catch (e) { return; }
         if (ev.type === 'text') onText(ev.delta || '');
+        else if (ev.type === 'grant') this.saveGrant(ev);
         else if (ev.type === 'sentence') onSentence(stripTags(ev.text || ''), ev.emotion, ev.tts_token);
         else if (ev.type === 'done') finished = true;
       };

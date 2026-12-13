@@ -7,7 +7,7 @@ Controls
 --------
 - Public mode toggle + allowlisted path prefixes (anything else is 404).
 - Signed short-lived per-assistant-sentence TTS auth tokens (HMAC-SHA256).
-- Turnstile-gated first chat message (gating disabled until a key is set).
+- Turnstile-gated chat with a single-use rotating grant for each visitor.
 - Per-IP rate limits, concurrency limit, small wait queue, body size cap.
 - Strict public persona: system-prompt hardening, output sanitizer,
   and refusal of non-Afterlife-High topics.
@@ -16,6 +16,7 @@ Controls
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import hmac
 import ipaddress
@@ -23,6 +24,7 @@ import json
 import logging
 import os
 import re
+import secrets
 import threading
 import time
 from urllib.parse import urlsplit
@@ -43,6 +45,7 @@ TURNSTILE_SECRET = os.getenv("GUIDE_TURNSTILE_SECRET", "")
 TURNSTILE_VERIFY_URL = os.getenv(
     "GUIDE_TURNSTILE_VERIFY_URL", "https://challenges.cloudflare.com/turnstile/v0/siteverify"
 )
+CHAT_GRANT_TTL_S = min(604800, max(60, int(os.getenv("GUIDE_CHAT_GRANT_TTL_S", "43200"))))
 ALLOWED_ORIGINS = tuple(
     origin.strip().rstrip("/") for origin in os.getenv("GUIDE_ALLOWED_ORIGINS", "").split(",") if origin.strip()
 )
@@ -101,6 +104,9 @@ _slots: int = CONCURRENCY_LIMIT
 _slots_lock = threading.Condition()
 _pending = 0
 _used_tokens: dict[str, float] = {}
+_used_grants: dict[str, float] = {}
+_GRANT_EPOCH = secrets.token_hex(8)
+GRANT_COOKIE = "ahg_grant"
 _used_lock = threading.Lock()
 _pending_lock = threading.Lock()
 
@@ -207,6 +213,50 @@ def verify_tts_token(token: str, sentence: str, session_id: str) -> bool:
         if token in _used_tokens:
             return False
         _used_tokens[token] = float(expires)
+    return True
+
+
+def _grant_binding(client_ip: str | None, user_agent: str | None) -> str:
+    return hashlib.sha256(f"{client_ip or ''}|{user_agent or ''}".encode()).hexdigest()[:32]
+
+
+def issue_chat_grant(client_ip: str | None, user_agent: str | None) -> tuple[str, int] | None:
+    if not SECRET_KEY:
+        return None
+    now = int(time.time())
+    expires = now + CHAT_GRANT_TTL_S
+    raw = json.dumps({"g": 1, "p": _GRANT_EPOCH, "b": _grant_binding(client_ip, user_agent),
+                      "n": secrets.token_hex(12), "i": now, "e": expires},
+                     separators=(",", ":"), sort_keys=True)
+    payload = base64.urlsafe_b64encode(raw.encode()).decode().rstrip("=")
+    return payload + "." + _sign("grant." + payload), expires
+
+
+def verify_chat_grant(grant: str, client_ip: str | None, user_agent: str | None) -> bool:
+    if not SECRET_KEY or not grant or "." not in grant:
+        return False
+    payload, sig = grant.rsplit(".", 1)
+    if not hmac.compare_digest(_sign("grant." + payload), sig):
+        return False
+    try:
+        data = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
+        if not isinstance(data, dict):
+            return False
+        issued, expires = int(data["i"]), int(data["e"])
+    except (ValueError, TypeError, KeyError):
+        return False
+    now = time.time()
+    if (data.get("g") != 1 or data.get("p") != _GRANT_EPOCH or issued > now or expires <= now
+            or expires - issued > CHAT_GRANT_TTL_S
+            or not hmac.compare_digest(str(data.get("b", "")), _grant_binding(client_ip, user_agent))):
+        return False
+    with _used_lock:
+        for used, expiry in list(_used_grants.items()):
+            if expiry <= now:
+                _used_grants.pop(used, None)
+        if sig in _used_grants:
+            return False
+        _used_grants[sig] = float(expires)
     return True
 
 
