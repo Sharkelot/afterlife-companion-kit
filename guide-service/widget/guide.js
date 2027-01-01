@@ -93,7 +93,7 @@
   ];
   const LIVE2D_DEFAULT = 'chibi-cowboy';
   const selectLive2DModel = (override, stored) => override
-    ? LIVE2D_MODELS.find((m) => override === m.id || override.endsWith(`/live2d-${m.id}/model.model3.json`))?.id || LIVE2D_DEFAULT
+    ? LIVE2D_MODELS.find((m) => override === m.id || new URL(override, 'https://x/').pathname.endsWith(`/live2d-${m.id}/model.model3.json`))?.id || LIVE2D_DEFAULT
     : LIVE2D_MODELS.some((m) => m.id === stored) ? stored : LIVE2D_DEFAULT;
   const nextLive2DModel = (id) => LIVE2D_MODELS[(LIVE2D_MODELS.findIndex((m) => m.id === id) + 1) % LIVE2D_MODELS.length].id;
   const live2dModelPath = (id) => `avatars/tamsin/live2d-${id}/model.model3.json`;
@@ -321,11 +321,11 @@ button[data-rec=true] .rec{display:inline-block;animation:pulse 1s infinite}
     }
 
     disconnectedCallback() { this.mo && this.mo.disconnect(); this.stopSpeech(); this.stopGaze(); this.dropLive2D(); }
-    dropLive2D() { this._l2dGen = (this._l2dGen || 0) + 1; this.live2d && this.live2d.destroy(); this.live2d = null; reduceMq.removeEventListener('change', this._live2dReduce); }
+    dropLive2D() { this._l2dGen = (this._l2dGen || 0) + 1; this.live2d && this.live2d.destroy(); this.live2d = null; this._l2dHost && this._l2dHost.remove(); this._l2dHost = null; reduceMq.removeEventListener('change', this._live2dReduce); }
 
     async loadLive2D() {
       this.dropLive2D(); const gen = this._l2dGen;   // a newer load or a disconnect invalidates this one
-      const fig = this.$('avatar'), host = document.createElement('div');
+      const fig = this.$('avatar'), host = this._l2dHost = document.createElement('div');   // dropLive2D removes it, also mid-load
       fig.dataset.l2dModel = this.modelId;
       host.style.cssText = 'position:absolute;inset:0;overflow:hidden'; fig.appendChild(host); fig.dataset.live2d = 'true';
       this.syncButtons();

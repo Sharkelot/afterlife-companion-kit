@@ -9,6 +9,7 @@ const { selectLive2DModel, nextLive2DModel, live2dModelPath } = new Function(`${
 
 test('model selection uses explicit URL, then known stored id, then default', () => {
   assert.equal(selectLive2DModel('avatars/tamsin/live2d-cowboy/model.model3.json', 'chibi'), 'cowboy');
+  assert.equal(selectLive2DModel('https://afterlifehigh.com/guide/avatars/tamsin/live2d-cowboy/model.model3.json?v=2', 'chibi'), 'cowboy');
   assert.equal(selectLive2DModel(null, 'chibi'), 'chibi');
   assert.equal(selectLive2DModel(null, undefined), 'chibi-cowboy');
   assert.equal(selectLive2DModel(null, 'unknown'), 'chibi-cowboy');
