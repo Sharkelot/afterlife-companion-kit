@@ -1,1393 +1,1393 @@
 {
-  "title": "Tamsin chibi Live2D segment and anchor specification",
-  "source_canvas_px": [
-    832,
-    1248
-  ],
-  "coordinate_origin": "top-left; normalized coordinates are x/832 and y/1248",
-  "anatomical_sides": "character-left is viewer-right; character-right is viewer-left",
-  "parameter_contract": "Only existing RANGES from guide-service/widget/live2d-driver.js are assigned in C1; no ranges changed. Proposed C2 ranges require review.",
-  "no_invented_arm_bends": "NO invented arm-bend segments. Hands-out and thinking are whole-arm variants, not bends.",
-  "scene_backdrop": "The 12 s90* expression references except neutral share the same rounded cyberpunk street-scene backdrop card, approximately x49-735,y210-1080. It is background, not character, and must be segmented out in rig work. Canonical hands-out also has the card.",
-  "segments": [
-    {
-      "segment_id": "hood-back",
-      "source_pngs": [
-        "hands-out-s91001.png"
-      ],
-      "anchor_px_832x1248": [
-        415,
-        340
-      ],
-      "anchor_normalized": [
-        0.498798,
-        0.272436
-      ],
-      "parameters": [
-        "ParamAngleX",
-        "ParamAngleY",
-        "ParamAngleZ",
-        "ParamBodyAngleX",
-        "ParamBodyAngleZ"
-      ],
-      "draw_order": 10,
-      "physics_notes": "Head-parented shell; keep behind face, hair and teeth; small inertial lag.",
-      "anchor_uncertainty": "Shell boundary partly occluded by hair and face."
-    },
-    {
-      "segment_id": "hood-face-shell",
-      "source_pngs": [
-        "hands-out-s91001.png"
-      ],
-      "anchor_px_832x1248": [
-        410,
-        260
-      ],
-      "anchor_normalized": [
-        0.492788,
-        0.208333
-      ],
-      "parameters": [
-        "ParamAngleX",
-        "ParamAngleY",
-        "ParamAngleZ"
-      ],
-      "draw_order": 20,
-      "physics_notes": "Follow head rigidly; retain overlap over forehead and cheek edges.",
-      "anchor_uncertainty": "Face-shell seam hidden beneath fringe and cheek hair."
-    },
-    {
-      "segment_id": "hood-fin",
-      "source_pngs": [
-        "hands-out-s91001.png"
-      ],
-      "anchor_px_832x1248": [
-        694,
-        365
-      ],
-      "anchor_normalized": [
-        0.834135,
-        0.292468
-      ],
-      "parameters": [
-        "ParamAngleX",
-        "ParamAngleY",
-        "ParamAngleZ"
-      ],
-      "draw_order": 30,
-      "physics_notes": "Small delayed sway relative to hood shell; no new parameter in C1.",
-      "anchor_uncertainty": "Fin root obscured by shell; tip is visible."
-    },
-    {
-      "segment_id": "hood-eye-viewer-left",
-      "source_pngs": [
-        "hands-out-s91001.png"
-      ],
-      "anchor_px_832x1248": [
-        184,
-        254
-      ],
-      "anchor_normalized": [
-        0.221154,
-        0.203526
-      ],
-      "parameters": [
-        "ParamAngleX",
-        "ParamAngleY",
-        "ParamAngleZ"
-      ],
-      "draw_order": 31,
-      "physics_notes": "Static hood decoration; follow shell."
-    },
-    {
-      "segment_id": "hood-eye-viewer-right",
-      "source_pngs": [
-        "hands-out-s91001.png"
-      ],
-      "anchor_px_832x1248": [
-        505,
-        174
-      ],
-      "anchor_normalized": [
-        0.606971,
-        0.139423
-      ],
-      "parameters": [
-        "ParamAngleX",
-        "ParamAngleY",
-        "ParamAngleZ"
-      ],
-      "draw_order": 32,
-      "physics_notes": "Static hood decoration; follow shell."
-    },
-    {
-      "segment_id": "hood-teeth",
-      "source_pngs": [
-        "hands-out-s91001.png"
-      ],
-      "anchor_px_832x1248": [
-        411,
-        224
-      ],
-      "anchor_normalized": [
-        0.49399,
-        0.179487
-      ],
-      "parameters": [
-        "ParamAngleX",
-        "ParamAngleY",
-        "ParamAngleZ"
-      ],
-      "draw_order": 33,
-      "physics_notes": "Follow shell; teeth overlap hairline only in front-facing pose."
-    },
-    {
-      "segment_id": "goggles-band",
-      "source_pngs": [
-        "hands-out-s91001.png"
-      ],
-      "anchor_px_832x1248": [
-        415,
-        302
-      ],
-      "anchor_normalized": [
-        0.498798,
-        0.241987
-      ],
-      "parameters": [
-        "ParamAngleX",
-        "ParamAngleY",
-        "ParamAngleZ"
-      ],
-      "draw_order": 40,
-      "physics_notes": "Follow head; slight damped movement with front hair.",
-      "anchor_uncertainty": "Upper band edge partly under hood shell."
-    },
-    {
-      "segment_id": "hair-back",
-      "source_pngs": [
-        "hands-out-s91001.png"
-      ],
-      "anchor_px_832x1248": [
-        421,
-        410
-      ],
-      "anchor_normalized": [
-        0.50601,
-        0.328526
-      ],
-      "parameters": [
-        "ParamAngleX",
-        "ParamAngleY",
-        "ParamAngleZ",
-        "ParamBreath"
-      ],
-      "draw_order": 45,
-      "physics_notes": "Behind face and torso; low amplitude lag."
-    },
-    {
-      "segment_id": "hair-front",
-      "source_pngs": [
-        "hands-out-s91001.png"
-      ],
-      "anchor_px_832x1248": [
-        416,
-        353
-      ],
-      "anchor_normalized": [
-        0.5,
-        0.282853
-      ],
-      "parameters": [
-        "ParamAngleX",
-        "ParamAngleY",
-        "ParamAngleZ"
-      ],
-      "draw_order": 60,
-      "physics_notes": "Fringe follows head; short soft secondary motion.",
-      "anchor_uncertainty": "Fringe overlap obscures forehead boundary."
-    },
-    {
-      "segment_id": "hair-side-character-left",
-      "source_pngs": [
-        "hands-out-s91001.png"
-      ],
-      "anchor_px_832x1248": [
-        548,
-        446
-      ],
-      "anchor_normalized": [
-        0.658654,
-        0.357372
-      ],
-      "parameters": [
-        "ParamAngleX",
-        "ParamAngleY",
-        "ParamAngleZ"
-      ],
-      "draw_order": 61,
-      "physics_notes": "Character-left side lock (viewer-right); low amplitude lag.",
-      "anchor_uncertainty": "Lock partly occludes ear/hood edge."
-    },
-    {
-      "segment_id": "hair-side-character-right",
-      "source_pngs": [
-        "hands-out-s91001.png"
-      ],
-      "anchor_px_832x1248": [
-        276,
-        450
-      ],
-      "anchor_normalized": [
-        0.331731,
-        0.360577
-      ],
-      "parameters": [
-        "ParamAngleX",
-        "ParamAngleY",
-        "ParamAngleZ"
-      ],
-      "draw_order": 62,
-      "physics_notes": "Character-right side lock (viewer-left); low amplitude lag.",
-      "anchor_uncertainty": "Lock partly occludes hood edge."
-    },
-    {
-      "segment_id": "hair-pink-underlayer",
-      "source_pngs": [
-        "hands-out-s91001.png"
-      ],
-      "anchor_px_832x1248": [
-        299,
-        456
-      ],
-      "anchor_normalized": [
-        0.359375,
-        0.365385
-      ],
-      "parameters": [
-        "ParamAngleX",
-        "ParamAngleY",
-        "ParamAngleZ"
-      ],
-      "draw_order": 63,
-      "physics_notes": "Keep attached to corresponding side locks; no independent range in C1."
-    },
-    {
-      "segment_id": "face-base",
-      "source_pngs": [
-        "hands-out-s91001.png"
-      ],
-      "anchor_px_832x1248": [
-        416,
-        421
-      ],
-      "anchor_normalized": [
-        0.5,
-        0.33734
-      ],
-      "parameters": [
-        "ParamAngleX",
-        "ParamAngleY",
-        "ParamAngleZ"
-      ],
-      "draw_order": 70,
-      "physics_notes": "Head-parented; all facial features share this compact deformer.",
-      "anchor_uncertainty": "Face perimeter partly covered by hair and hood."
-    },
-    {
-      "segment_id": "eye-white-character-left",
-      "source_pngs": [
-        "hands-out-s91001.png"
-      ],
-      "anchor_px_832x1248": [
-        491,
-        405
-      ],
-      "anchor_normalized": [
-        0.590144,
-        0.324519
-      ],
-      "parameters": [
-        "ParamEyeLOpen",
-        "ParamEyeLSmile",
-        "ParamEyeBallX",
-        "ParamEyeBallY"
-      ],
-      "draw_order": 80,
-      "physics_notes": "Character-left = viewer-right; eye window deforms locally."
-    },
-    {
-      "segment_id": "eye-iris-character-left",
-      "source_pngs": [
-        "hands-out-s91001.png"
-      ],
-      "anchor_px_832x1248": [
-        490,
-        408
-      ],
-      "anchor_normalized": [
-        0.588942,
-        0.326923
-      ],
-      "parameters": [
-        "ParamEyeLOpen",
-        "ParamEyeLSmile",
-        "ParamEyeBallX",
-        "ParamEyeBallY"
-      ],
-      "draw_order": 81,
-      "physics_notes": "Keep iris within white through full gaze range."
-    },
-    {
-      "segment_id": "eye-lid-character-left",
-      "source_pngs": [
-        "blink-s90012.png",
-        "happy-s90002.png",
-        "joy-s90003.png",
-        "laugh-s90006.png",
-        "neutral-s90001.png",
-        "pout-s90005.png",
-        "sad-s90010.png",
-        "smirk-s90004.png",
-        "surprised-s90007.png",
-        "talk-s90011.png",
-        "thinking-s90009.png",
-        "wink-s90008.png"
-      ],
-      "anchor_px_832x1248": [
-        491,
-        389
-      ],
-      "anchor_normalized": [
-        0.590144,
-        0.311699
-      ],
-      "parameters": [
-        "ParamEyeLOpen",
-        "ParamEyeLSmile"
-      ],
-      "draw_order": 82,
-      "physics_notes": "Blink lid overlays iris; wink source confirms viewer-left eye closed with ParamEyeLOpen=-1."
-    },
-    {
-      "segment_id": "eye-white-character-right",
-      "source_pngs": [
-        "hands-out-s91001.png"
-      ],
-      "anchor_px_832x1248": [
-        329,
-        411
-      ],
-      "anchor_normalized": [
-        0.395433,
-        0.329327
-      ],
-      "parameters": [
-        "ParamEyeROpen",
-        "ParamEyeRSmile",
-        "ParamEyeBallX",
-        "ParamEyeBallY"
-      ],
-      "draw_order": 80,
-      "physics_notes": "Character-right = viewer-left; eye window deforms locally."
-    },
-    {
-      "segment_id": "eye-iris-character-right",
-      "source_pngs": [
-        "hands-out-s91001.png"
-      ],
-      "anchor_px_832x1248": [
-        331,
-        414
-      ],
-      "anchor_normalized": [
-        0.397837,
-        0.331731
-      ],
-      "parameters": [
-        "ParamEyeROpen",
-        "ParamEyeRSmile",
-        "ParamEyeBallX",
-        "ParamEyeBallY"
-      ],
-      "draw_order": 81,
-      "physics_notes": "Keep iris within white through full gaze range."
-    },
-    {
-      "segment_id": "eye-lid-character-right",
-      "source_pngs": [
-        "blink-s90012.png",
-        "happy-s90002.png",
-        "joy-s90003.png",
-        "laugh-s90006.png",
-        "neutral-s90001.png",
-        "pout-s90005.png",
-        "sad-s90010.png",
-        "smirk-s90004.png",
-        "surprised-s90007.png",
-        "talk-s90011.png",
-        "thinking-s90009.png",
-        "wink-s90008.png"
-      ],
-      "anchor_px_832x1248": [
-        330,
-        394
-      ],
-      "anchor_normalized": [
-        0.396635,
-        0.315705
-      ],
-      "parameters": [
-        "ParamEyeROpen",
-        "ParamEyeRSmile"
-      ],
-      "draw_order": 82,
-      "physics_notes": "Blink lid overlays iris."
-    },
-    {
-      "segment_id": "brow-character-left",
-      "source_pngs": [
-        "blink-s90012.png",
-        "happy-s90002.png",
-        "joy-s90003.png",
-        "laugh-s90006.png",
-        "neutral-s90001.png",
-        "pout-s90005.png",
-        "sad-s90010.png",
-        "smirk-s90004.png",
-        "surprised-s90007.png",
-        "talk-s90011.png",
-        "thinking-s90009.png",
-        "wink-s90008.png"
-      ],
-      "anchor_px_832x1248": [
-        493,
-        372
-      ],
-      "anchor_normalized": [
-        0.592548,
-        0.298077
-      ],
-      "parameters": [
-        "ParamBrowLY",
-        "ParamBrowLForm"
-      ],
-      "draw_order": 85,
-      "physics_notes": "Character-left = viewer-right; compact vertical/form travel."
-    },
-    {
-      "segment_id": "brow-character-right",
-      "source_pngs": [
-        "blink-s90012.png",
-        "happy-s90002.png",
-        "joy-s90003.png",
-        "laugh-s90006.png",
-        "neutral-s90001.png",
-        "pout-s90005.png",
-        "sad-s90010.png",
-        "smirk-s90004.png",
-        "surprised-s90007.png",
-        "talk-s90011.png",
-        "thinking-s90009.png",
-        "wink-s90008.png"
-      ],
-      "anchor_px_832x1248": [
-        326,
-        380
-      ],
-      "anchor_normalized": [
-        0.391827,
-        0.304487
-      ],
-      "parameters": [
-        "ParamBrowRY",
-        "ParamBrowRForm"
-      ],
-      "draw_order": 85,
-      "physics_notes": "Character-right = viewer-left; compact vertical/form travel."
-    },
-    {
-      "segment_id": "cheek-blush-tears",
-      "source_pngs": [
-        "blink-s90012.png",
-        "happy-s90002.png",
-        "joy-s90003.png",
-        "laugh-s90006.png",
-        "neutral-s90001.png",
-        "pout-s90005.png",
-        "sad-s90010.png",
-        "smirk-s90004.png",
-        "surprised-s90007.png",
-        "talk-s90011.png",
-        "thinking-s90009.png",
-        "wink-s90008.png"
-      ],
-      "anchor_px_832x1248": [
-        416,
-        449
-      ],
-      "anchor_normalized": [
-        0.5,
-        0.359776
-      ],
-      "parameters": [
-        "ParamCheek",
-        "ParamCheekPuff",
-        "ParamAngleX",
-        "ParamAngleY",
-        "ParamAngleZ"
-      ],
-      "draw_order": 88,
-      "physics_notes": "Use sparse overlays for blush/tears; do not bake scene card into face overlays."
-    },
-    {
-      "segment_id": "mouth-closed",
-      "source_pngs": [
-        "blink-s90012.png",
-        "happy-s90002.png",
-        "joy-s90003.png",
-        "laugh-s90006.png",
-        "neutral-s90001.png",
-        "pout-s90005.png",
-        "sad-s90010.png",
-        "smirk-s90004.png",
-        "surprised-s90007.png",
-        "talk-s90011.png",
-        "thinking-s90009.png",
-        "wink-s90008.png"
-      ],
-      "anchor_px_832x1248": [
-        414,
-        475
-      ],
-      "anchor_normalized": [
-        0.497596,
-        0.380609
-      ],
-      "parameters": [
-        "ParamMouthForm",
-        "ParamMouthOpenY"
-      ],
-      "draw_order": 90,
-      "physics_notes": "Local mouth mesh; use existing vowel and form ranges; keep scale restrained."
-    },
-    {
-      "segment_id": "mouth-A",
-      "source_pngs": [
-        "blink-s90012.png",
-        "happy-s90002.png",
-        "joy-s90003.png",
-        "laugh-s90006.png",
-        "neutral-s90001.png",
-        "pout-s90005.png",
-        "sad-s90010.png",
-        "smirk-s90004.png",
-        "surprised-s90007.png",
-        "talk-s90011.png",
-        "thinking-s90009.png",
-        "wink-s90008.png"
-      ],
-      "anchor_px_832x1248": [
-        414,
-        475
-      ],
-      "anchor_normalized": [
-        0.497596,
-        0.380609
-      ],
-      "parameters": [
-        "ParamMouthOpenY",
-        "ParamMouthForm"
-      ],
-      "draw_order": 91,
-      "physics_notes": "Local mouth mesh; use existing vowel and form ranges; keep scale restrained."
-    },
-    {
-      "segment_id": "mouth-I",
-      "source_pngs": [
-        "blink-s90012.png",
-        "happy-s90002.png",
-        "joy-s90003.png",
-        "laugh-s90006.png",
-        "neutral-s90001.png",
-        "pout-s90005.png",
-        "sad-s90010.png",
-        "smirk-s90004.png",
-        "surprised-s90007.png",
-        "talk-s90011.png",
-        "thinking-s90009.png",
-        "wink-s90008.png"
-      ],
-      "anchor_px_832x1248": [
-        414,
-        475
-      ],
-      "anchor_normalized": [
-        0.497596,
-        0.380609
-      ],
-      "parameters": [
-        "ParamMouthOpenY",
-        "ParamMouthForm"
-      ],
-      "draw_order": 92,
-      "physics_notes": "Local mouth mesh; use existing vowel and form ranges; keep scale restrained."
-    },
-    {
-      "segment_id": "mouth-U",
-      "source_pngs": [
-        "blink-s90012.png",
-        "happy-s90002.png",
-        "joy-s90003.png",
-        "laugh-s90006.png",
-        "neutral-s90001.png",
-        "pout-s90005.png",
-        "sad-s90010.png",
-        "smirk-s90004.png",
-        "surprised-s90007.png",
-        "talk-s90011.png",
-        "thinking-s90009.png",
-        "wink-s90008.png"
-      ],
-      "anchor_px_832x1248": [
-        414,
-        475
-      ],
-      "anchor_normalized": [
-        0.497596,
-        0.380609
-      ],
-      "parameters": [
-        "ParamMouthOpenY",
-        "ParamMouthForm",
-        "ParamMouthO"
-      ],
-      "draw_order": 93,
-      "physics_notes": "Local mouth mesh; use existing vowel and form ranges; keep scale restrained."
-    },
-    {
-      "segment_id": "mouth-E",
-      "source_pngs": [
-        "blink-s90012.png",
-        "happy-s90002.png",
-        "joy-s90003.png",
-        "laugh-s90006.png",
-        "neutral-s90001.png",
-        "pout-s90005.png",
-        "sad-s90010.png",
-        "smirk-s90004.png",
-        "surprised-s90007.png",
-        "talk-s90011.png",
-        "thinking-s90009.png",
-        "wink-s90008.png"
-      ],
-      "anchor_px_832x1248": [
-        414,
-        475
-      ],
-      "anchor_normalized": [
-        0.497596,
-        0.380609
-      ],
-      "parameters": [
-        "ParamMouthOpenY",
-        "ParamMouthForm"
-      ],
-      "draw_order": 94,
-      "physics_notes": "Local mouth mesh; use existing vowel and form ranges; keep scale restrained."
-    },
-    {
-      "segment_id": "mouth-O",
-      "source_pngs": [
-        "blink-s90012.png",
-        "happy-s90002.png",
-        "joy-s90003.png",
-        "laugh-s90006.png",
-        "neutral-s90001.png",
-        "pout-s90005.png",
-        "sad-s90010.png",
-        "smirk-s90004.png",
-        "surprised-s90007.png",
-        "talk-s90011.png",
-        "thinking-s90009.png",
-        "wink-s90008.png"
-      ],
-      "anchor_px_832x1248": [
-        414,
-        475
-      ],
-      "anchor_normalized": [
-        0.497596,
-        0.380609
-      ],
-      "parameters": [
-        "ParamMouthOpenY",
-        "ParamMouthForm",
-        "ParamMouthO"
-      ],
-      "draw_order": 95,
-      "physics_notes": "Local mouth mesh; use existing vowel and form ranges; keep scale restrained."
-    },
-    {
-      "segment_id": "mouth-pout",
-      "source_pngs": [
-        "blink-s90012.png",
-        "happy-s90002.png",
-        "joy-s90003.png",
-        "laugh-s90006.png",
-        "neutral-s90001.png",
-        "pout-s90005.png",
-        "sad-s90010.png",
-        "smirk-s90004.png",
-        "surprised-s90007.png",
-        "talk-s90011.png",
-        "thinking-s90009.png",
-        "wink-s90008.png"
-      ],
-      "anchor_px_832x1248": [
-        414,
-        475
-      ],
-      "anchor_normalized": [
-        0.497596,
-        0.380609
-      ],
-      "parameters": [
-        "ParamMouthPout",
-        "ParamMouthForm"
-      ],
-      "draw_order": 96,
-      "physics_notes": "Local mouth mesh; use existing vowel and form ranges; keep scale restrained."
-    },
-    {
-      "segment_id": "neck",
-      "source_pngs": [
-        "hands-out-s91001.png"
-      ],
-      "anchor_px_832x1248": [
-        414,
-        535
-      ],
-      "anchor_normalized": [
-        0.497596,
-        0.428686
-      ],
-      "parameters": [
-        "ParamAngleX",
-        "ParamAngleY",
-        "ParamAngleZ",
-        "ParamBreath"
-      ],
-      "draw_order": 100,
-      "physics_notes": "Tuck under face and hoodie collar."
-    },
-    {
-      "segment_id": "chest",
-      "source_pngs": [
-        "hands-out-s91001.png"
-      ],
-      "anchor_px_832x1248": [
-        416,
-        606
-      ],
-      "anchor_normalized": [
-        0.5,
-        0.485577
-      ],
-      "parameters": [
-        "ParamBreath",
-        "ParamBodyAngleX",
-        "ParamBodyAngleY",
-        "ParamBodyAngleZ"
-      ],
-      "draw_order": 105,
-      "physics_notes": "Follow torso sway; maintain necklace registration."
-    },
-    {
-      "segment_id": "necklace",
-      "source_pngs": [
-        "hands-out-s91001.png"
-      ],
-      "anchor_px_832x1248": [
-        414,
-        549
-      ],
-      "anchor_normalized": [
-        0.497596,
-        0.439904
-      ],
-      "parameters": [
-        "ParamAngleX",
-        "ParamAngleY",
-        "ParamAngleZ",
-        "ParamBreath"
-      ],
-      "draw_order": 110,
-      "physics_notes": "Follow neck/chest with slight secondary swing."
-    },
-    {
-      "segment_id": "hoodie-torso",
-      "source_pngs": [
-        "hands-out-s91001.png"
-      ],
-      "anchor_px_832x1248": [
-        417,
-        704
-      ],
-      "anchor_normalized": [
-        0.501202,
-        0.564103
-      ],
-      "parameters": [
-        "ParamBreath",
-        "ParamBodyAngleX",
-        "ParamBodyAngleY",
-        "ParamBodyAngleZ"
-      ],
-      "draw_order": 120,
-      "physics_notes": "Main body mass; breath scale/translation should be subtle."
-    },
-    {
-      "segment_id": "hoodie-pocket",
-      "source_pngs": [
-        "hands-out-s91001.png"
-      ],
-      "anchor_px_832x1248": [
-        416,
-        758
-      ],
-      "anchor_normalized": [
-        0.5,
-        0.607372
-      ],
-      "parameters": [
-        "ParamBreath",
-        "ParamBodyAngleX",
-        "ParamBodyAngleY",
-        "ParamBodyAngleZ"
-      ],
-      "draw_order": 125,
-      "physics_notes": "Empty front pocket remains visible in canonical pose."
-    },
-    {
-      "segment_id": "hoodie-drawstrings",
-      "source_pngs": [
-        "hands-out-s91001.png"
-      ],
-      "anchor_px_832x1248": [
-        416,
-        651
-      ],
-      "anchor_normalized": [
-        0.5,
-        0.521635
-      ],
-      "parameters": [
-        "ParamBreath",
-        "ParamBodyAngleX",
-        "ParamBodyAngleY",
-        "ParamBodyAngleZ"
-      ],
-      "draw_order": 130,
-      "physics_notes": "Short secondary swing; preserve ends and grommet alignment."
-    },
-    {
-      "segment_id": "sleeve-character-right",
-      "source_pngs": [
-        "hands-out-s91001.png"
-      ],
-      "anchor_px_832x1248": [
-        229,
-        753
-      ],
-      "anchor_normalized": [
-        0.27524,
-        0.603365
-      ],
-      "parameters": [
-        "ParamBodyAngleX",
-        "ParamBodyAngleZ",
-        "ParamBreath"
-      ],
-      "draw_order": 140,
-      "physics_notes": "Canonical hands-out whole-arm silhouette; no elbow bend segment."
-    },
-    {
-      "segment_id": "arm-character-right-hand",
-      "source_pngs": [
-        "hands-out-s91001.png"
-      ],
-      "anchor_px_832x1248": [
-        207,
-        875
-      ],
-      "anchor_normalized": [
-        0.248798,
-        0.701122
-      ],
-      "parameters": [
-        "ParamBodyAngleX",
-        "ParamBodyAngleZ"
-      ],
-      "draw_order": 145,
-      "physics_notes": "Canonical visible hand at side; keep wrist/cuff attached."
-    },
-    {
-      "segment_id": "sleeve-character-left",
-      "source_pngs": [
-        "hands-out-s91001.png"
-      ],
-      "anchor_px_832x1248": [
-        602,
-        752
-      ],
-      "anchor_normalized": [
-        0.723558,
-        0.602564
-      ],
-      "parameters": [
-        "ParamBodyAngleX",
-        "ParamBodyAngleZ",
-        "ParamBreath"
-      ],
-      "draw_order": 140,
-      "physics_notes": "Canonical hands-out whole-arm silhouette; no elbow bend segment."
-    },
-    {
-      "segment_id": "arm-character-left-hand",
-      "source_pngs": [
-        "hands-out-s91001.png"
-      ],
-      "anchor_px_832x1248": [
-        624,
-        875
-      ],
-      "anchor_normalized": [
-        0.75,
-        0.701122
-      ],
-      "parameters": [
-        "ParamBodyAngleX",
-        "ParamBodyAngleZ"
-      ],
-      "draw_order": 145,
-      "physics_notes": "Canonical visible hand at side; keep wrist/cuff attached."
-    },
-    {
-      "segment_id": "arm-variant-pocketed-default",
-      "source_pngs": [
-        "neutral-s90001.png"
-      ],
-      "anchor_px_832x1248": [
-        416,
-        813
-      ],
-      "anchor_normalized": [
-        0.5,
-        0.651442
-      ],
-      "parameters": [
-        "ParamBodyAngleX",
-        "ParamBodyAngleZ"
-      ],
-      "draw_order": 146,
-      "physics_notes": "Legacy expression references place both hands in hoodie pockets; treat as a discrete whole-arm variant, not a bend."
-    },
-    {
-      "segment_id": "arm-variant-hands-out",
-      "source_pngs": [
-        "hands-out-s91001.png"
-      ],
-      "anchor_px_832x1248": [
-        416,
-        815
-      ],
-      "anchor_normalized": [
-        0.5,
-        0.653045
-      ],
-      "parameters": [
-        "ParamBodyAngleX",
-        "ParamBodyAngleZ"
-      ],
-      "draw_order": 146,
-      "physics_notes": "Use complete canonical arms-down pose; both hands visible. Discrete whole-arm variant, not a bend."
-    },
-    {
-      "segment_id": "arm-variant-thinking-chin-hand",
-      "source_pngs": [
-        "thinking-s90009.png"
-      ],
-      "anchor_px_832x1248": [
-        416,
-        472
-      ],
-      "anchor_normalized": [
-        0.5,
-        0.378205
-      ],
-      "parameters": [
-        "ParamAngleX",
-        "ParamAngleY",
-        "ParamAngleZ",
-        "ParamEyeBallX",
-        "ParamEyeBallY",
-        "ParamBrowLY",
-        "ParamBrowRY"
-      ],
-      "draw_order": 147,
-      "physics_notes": "Discrete whole-arm pose: one hand at chin, other pocketed; gaze/brow pose. Not a bend."
-    },
-    {
-      "segment_id": "cargo-shorts",
-      "source_pngs": [
-        "hands-out-s91001.png"
-      ],
-      "anchor_px_832x1248": [
-        416,
-        957
-      ],
-      "anchor_normalized": [
-        0.5,
-        0.766827
-      ],
-      "parameters": [
-        "ParamBodyAngleX",
-        "ParamBodyAngleY",
-        "ParamBodyAngleZ"
-      ],
-      "draw_order": 150,
-      "physics_notes": "Follow torso/hip with short travel; preserve leg connections."
-    },
-    {
-      "segment_id": "cargo-pocket-character-right",
-      "source_pngs": [
-        "hands-out-s91001.png"
-      ],
-      "anchor_px_832x1248": [
-        269,
-        965
-      ],
-      "anchor_normalized": [
-        0.323317,
-        0.773237
-      ],
-      "parameters": [
-        "ParamBodyAngleX",
-        "ParamBodyAngleZ"
-      ],
-      "draw_order": 155,
-      "physics_notes": "Character-right = viewer-left; attached to shorts."
-    },
-    {
-      "segment_id": "cargo-pocket-character-left",
-      "source_pngs": [
-        "hands-out-s91001.png"
-      ],
-      "anchor_px_832x1248": [
-        557,
-        965
-      ],
-      "anchor_normalized": [
-        0.669471,
-        0.773237
-      ],
-      "parameters": [
-        "ParamBodyAngleX",
-        "ParamBodyAngleZ"
-      ],
-      "draw_order": 155,
-      "physics_notes": "Character-left = viewer-right; attached to shorts."
-    },
-    {
-      "segment_id": "sock-character-right",
-      "source_pngs": [
-        "hands-out-s91001.png"
-      ],
-      "anchor_px_832x1248": [
-        290,
-        1080
-      ],
-      "anchor_normalized": [
-        0.348558,
-        0.865385
-      ],
-      "parameters": [
-        "ParamBodyAngleX",
-        "ParamBodyAngleZ"
-      ],
-      "draw_order": 160,
-      "physics_notes": "Keep ankle and shoe planted."
-    },
-    {
-      "segment_id": "sock-character-left",
-      "source_pngs": [
-        "hands-out-s91001.png"
-      ],
-      "anchor_px_832x1248": [
-        548,
-        1080
-      ],
-      "anchor_normalized": [
-        0.658654,
-        0.865385
-      ],
-      "parameters": [
-        "ParamBodyAngleX",
-        "ParamBodyAngleZ"
-      ],
-      "draw_order": 160,
-      "physics_notes": "Keep ankle and shoe planted."
-    },
-    {
-      "segment_id": "shoe-character-right",
-      "source_pngs": [
-        "hands-out-s91001.png"
-      ],
-      "anchor_px_832x1248": [
-        290,
-        1159
-      ],
-      "anchor_normalized": [
-        0.348558,
-        0.928686
-      ],
-      "parameters": [
-        "ParamBodyAngleX",
-        "ParamBodyAngleZ"
-      ],
-      "draw_order": 170,
-      "physics_notes": "Grounded foot; no independent leg parameter in current RANGES."
-    },
-    {
-      "segment_id": "shoe-character-left",
-      "source_pngs": [
-        "hands-out-s91001.png"
-      ],
-      "anchor_px_832x1248": [
-        552,
-        1158
-      ],
-      "anchor_normalized": [
-        0.663462,
-        0.927885
-      ],
-      "parameters": [
-        "ParamBodyAngleX",
-        "ParamBodyAngleZ"
-      ],
-      "draw_order": 170,
-      "physics_notes": "Grounded foot; no independent leg parameter in current RANGES."
-    }
-  ],
-  "dispositions": [
-    {
-      "filename": "hands-out-s91001.png",
-      "base": "canonical full-body base; shared body/hood design; scene card is background",
-      "face": "neutral-like facial appearance only; not expression texture swap",
-      "arm": "canonical both-hands-at-sides pose",
-      "body": "canonical body and outfit",
-      "usable_for": "pose/texture source for all drawable body segments; backdrop must be segmented out"
-    },
-    {
-      "filename": "blink-s90012.png",
-      "base": "both-eyes-closed face source",
-      "face": "both-eyes-closed face source",
-      "arm": "pocketed arms in s90002-s90012 references",
-      "body": "shared scene card",
-      "usable_for": "blink lid/eye reference"
-    },
-    {
-      "filename": "happy-s90002.png",
-      "base": "face/mouth morph source",
-      "face": "face/mouth morph source",
-      "arm": "pocketed arms in s90002-s90012 references",
-      "body": "shared scene card",
-      "usable_for": "facial feature and expression source only; no body texture swap"
-    },
-    {
-      "filename": "joy-s90003.png",
-      "base": "face/mouth morph source",
-      "face": "face/mouth morph source",
-      "arm": "pocketed arms in s90002-s90012 references",
-      "body": "shared scene card",
-      "usable_for": "facial feature and expression source only; no body texture swap"
-    },
-    {
-      "filename": "laugh-s90006.png",
-      "base": "face/mouth morph source",
-      "face": "face/mouth morph source",
-      "arm": "pocketed arms in s90002-s90012 references",
-      "body": "shared scene card",
-      "usable_for": "facial feature and expression source only; no body texture swap"
-    },
-    {
-      "filename": "neutral-s90001.png",
-      "base": "clean facial baseline",
-      "face": "clean facial baseline",
-      "arm": "pocketed arms",
-      "body": "plain white background; no scene card",
-      "usable_for": "expression comparison only; not body/texture source"
-    },
-    {
-      "filename": "pout-s90005.png",
-      "base": "face/mouth morph source",
-      "face": "face/mouth morph source",
-      "arm": "pocketed arms in s90002-s90012 references",
-      "body": "shared scene card",
-      "usable_for": "facial feature and expression source only; no body texture swap"
-    },
-    {
-      "filename": "sad-s90010.png",
-      "base": "face/mouth morph source",
-      "face": "face/mouth morph source",
-      "arm": "pocketed arms in s90002-s90012 references",
-      "body": "shared scene card",
-      "usable_for": "facial feature and expression source only; no body texture swap"
-    },
-    {
-      "filename": "smirk-s90004.png",
-      "base": "face/mouth morph source",
-      "face": "face/mouth morph source",
-      "arm": "pocketed arms in s90002-s90012 references",
-      "body": "shared scene card",
-      "usable_for": "facial feature and expression source only; no body texture swap"
-    },
-    {
-      "filename": "surprised-s90007.png",
-      "base": "face/mouth morph source",
-      "face": "face/mouth morph source",
-      "arm": "pocketed arms in s90002-s90012 references",
-      "body": "shared scene card",
-      "usable_for": "facial feature and expression source only; no body texture swap"
-    },
-    {
-      "filename": "talk-s90011.png",
-      "base": "face/mouth morph source",
-      "face": "face/mouth morph source",
-      "arm": "pocketed arms in s90002-s90012 references",
-      "body": "shared scene card",
-      "usable_for": "facial feature and expression source only; no body texture swap"
-    },
-    {
-      "filename": "thinking-s90009.png",
-      "base": "face plus gaze/brow pose",
-      "face": "face plus gaze/brow pose",
-      "arm": "thinking chin-hand variant",
-      "body": "shared scene card",
-      "usable_for": "face pose reference; chin-hand is a discrete whole-arm variant; not canonical body base"
-    },
-    {
-      "filename": "wink-s90008.png",
-      "base": "one-eye-closed face source",
-      "face": "one-eye-closed face source",
-      "arm": "pocketed arms in s90002-s90012 references",
-      "body": "shared scene card",
-      "usable_for": "wink face reference; viewer-left / character-right eye is closed; driver ParamEyeLOpen=-1"
-    },
-    {
-      "filename": "hands-out-alpha-s91001.png",
-      "base": "derived matting/test output; not one of 13 authored pose/expression PNGs",
-      "face": "none",
-      "arm": "none",
-      "body": "derived foreground/matting evidence; do not use as authored face/body reference",
-      "usable_for": "C2 matting review only; inspect against canonical source before using alpha"
-    },
-    {
-      "filename": "hands-out-white-s91001.png",
-      "base": "derived matting/test output; not one of 13 authored pose/expression PNGs",
-      "face": "none",
-      "arm": "none",
-      "body": "derived foreground/matting evidence; do not use as authored face/body reference",
-      "usable_for": "C2 matting review only; inspect against canonical source before using alpha"
-    }
-  ],
-  "proportions_vs_cowboy": [
-    "Head plus hood dominates the upper approximately 55% of the 1248 px frame; verify against model bounds in C2.",
-    "Torso reads as one hoodie mass.",
-    "Legs and shoes are short relative to the head and torso.",
-    "AngleX, AngleY, AngleZ and BodyAngle ranges in existing RANGES must be re-validated for chibi in C2; do not change RANGES in C1.",
-    "The face and all source parts require matte extraction and alignment before mesh deformation; the s90 images are not registered as a canonical body texture."
-  ],
-  "anchor_reference_points": {
-    "hood_apex": [
-      400,
-      31
-    ],
-    "hood_fin_tip_character_left": [
-      748,
-      380
-    ],
-    "hood_fin_tip_character_right": [
-      101,
-      450
-    ],
-    "goggle_band_center": [
-      415,
-      302
-    ],
-    "face_center": [
-      416,
-      421
-    ],
-    "eye_character_left": [
-      491,
-      405
-    ],
-    "eye_character_right": [
-      329,
-      411
-    ],
-    "brow_character_left": [
-      493,
-      372
-    ],
-    "brow_character_right": [
-      326,
-      380
-    ],
-    "mouth_center": [
-      414,
-      475
-    ],
-    "hoodie_pocket_corners": [
-      [
-        302,
-        716
-      ],
-      [
-        529,
-        716
-      ],
-      [
-        529,
-        801
-      ],
-      [
-        302,
-        801
-      ]
-    ],
-    "hands_character_right": [
-      207,
-      875
-    ],
-    "hands_character_left": [
-      624,
-      875
-    ],
-    "shorts_center": [
-      416,
-      957
-    ],
-    "shoe_character_right": [
-      290,
-      1159
-    ],
-    "shoe_character_left": [
-      552,
-      1158
-    ]
+ "title": "Tamsin chibi Live2D segment and anchor specification",
+ "source_canvas_px": [
+  832,
+  1248
+ ],
+ "coordinate_origin": "top-left; normalized coordinates are x/832 and y/1248",
+ "anatomical_sides": "character-left is viewer-right; character-right is viewer-left",
+ "parameter_contract": "Only existing RANGES from guide-service/widget/live2d-driver.js are assigned in C1; no ranges changed. L/R parameters are character-anatomical: Param* L = character-left (viewer-right), Param* R = character-right (viewer-left). Wink therefore closes the viewer-left / character-right eye via ParamEyeROpen. Proposed C2 ranges require review.",
+ "no_invented_arm_bends": "NO invented arm-bend segments. Hands-out and thinking are whole-arm variants, not bends.",
+ "scene_backdrop": "The 11 non-neutral s90* expression references plus the canonical hands-out-s91001.png (12 authored images of 13) share the same rounded cyberpunk street-scene backdrop card, approximately x49-735,y210-1080. It is background, not character, and must be segmented out in rig work. neutral-s90001.png is the sole clean white-background base without a scene card.",
+ "segments": [
+  {
+   "segment_id": "hood-back",
+   "source_pngs": [
+    "hands-out-s91001.png"
+   ],
+   "anchor_px_832x1248": [
+    415,
+    340
+   ],
+   "anchor_normalized": [
+    0.498798,
+    0.272436
+   ],
+   "parameters": [
+    "ParamAngleX",
+    "ParamAngleY",
+    "ParamAngleZ",
+    "ParamBodyAngleX",
+    "ParamBodyAngleZ"
+   ],
+   "draw_order": 10,
+   "physics_notes": "Head-parented shell; keep behind face, hair and teeth; small inertial lag.",
+   "anchor_uncertainty": "Shell boundary partly occluded by hair and face."
   },
-  "anchor_measurement_note": "Coordinates are visual landmark estimates checked against the canonical source non-white mask and canvas grid; occluded shell/face/hair seams are called out on affected segment anchors. Bounding silhouette mask uses RGB any-channel <245; background scene card makes this mask unsuitable as a character cutout."
+  {
+   "segment_id": "hood-face-shell",
+   "source_pngs": [
+    "hands-out-s91001.png"
+   ],
+   "anchor_px_832x1248": [
+    410,
+    260
+   ],
+   "anchor_normalized": [
+    0.492788,
+    0.208333
+   ],
+   "parameters": [
+    "ParamAngleX",
+    "ParamAngleY",
+    "ParamAngleZ"
+   ],
+   "draw_order": 20,
+   "physics_notes": "Follow head rigidly; retain overlap over forehead and cheek edges.",
+   "anchor_uncertainty": "Face-shell seam hidden beneath fringe and cheek hair."
+  },
+  {
+   "segment_id": "hood-fin",
+   "source_pngs": [
+    "hands-out-s91001.png"
+   ],
+   "anchor_px_832x1248": [
+    694,
+    365
+   ],
+   "anchor_normalized": [
+    0.834135,
+    0.292468
+   ],
+   "parameters": [
+    "ParamAngleX",
+    "ParamAngleY",
+    "ParamAngleZ"
+   ],
+   "draw_order": 30,
+   "physics_notes": "Small delayed sway relative to hood shell; no new parameter in C1.",
+   "anchor_uncertainty": "Fin root obscured by shell; tip is visible."
+  },
+  {
+   "segment_id": "hood-eye-viewer-left",
+   "source_pngs": [
+    "hands-out-s91001.png"
+   ],
+   "anchor_px_832x1248": [
+    184,
+    254
+   ],
+   "anchor_normalized": [
+    0.221154,
+    0.203526
+   ],
+   "parameters": [
+    "ParamAngleX",
+    "ParamAngleY",
+    "ParamAngleZ"
+   ],
+   "draw_order": 31,
+   "physics_notes": "Static hood decoration; follow shell."
+  },
+  {
+   "segment_id": "hood-eye-viewer-right",
+   "source_pngs": [
+    "hands-out-s91001.png"
+   ],
+   "anchor_px_832x1248": [
+    505,
+    174
+   ],
+   "anchor_normalized": [
+    0.606971,
+    0.139423
+   ],
+   "parameters": [
+    "ParamAngleX",
+    "ParamAngleY",
+    "ParamAngleZ"
+   ],
+   "draw_order": 32,
+   "physics_notes": "Static hood decoration; follow shell."
+  },
+  {
+   "segment_id": "hood-teeth",
+   "source_pngs": [
+    "hands-out-s91001.png"
+   ],
+   "anchor_px_832x1248": [
+    411,
+    224
+   ],
+   "anchor_normalized": [
+    0.49399,
+    0.179487
+   ],
+   "parameters": [
+    "ParamAngleX",
+    "ParamAngleY",
+    "ParamAngleZ"
+   ],
+   "draw_order": 33,
+   "physics_notes": "Follow shell; teeth overlap hairline only in front-facing pose."
+  },
+  {
+   "segment_id": "goggles-band",
+   "source_pngs": [
+    "hands-out-s91001.png"
+   ],
+   "anchor_px_832x1248": [
+    415,
+    302
+   ],
+   "anchor_normalized": [
+    0.498798,
+    0.241987
+   ],
+   "parameters": [
+    "ParamAngleX",
+    "ParamAngleY",
+    "ParamAngleZ"
+   ],
+   "draw_order": 40,
+   "physics_notes": "Follow head; slight damped movement with front hair.",
+   "anchor_uncertainty": "Upper band edge partly under hood shell."
+  },
+  {
+   "segment_id": "hair-back",
+   "source_pngs": [
+    "hands-out-s91001.png"
+   ],
+   "anchor_px_832x1248": [
+    421,
+    410
+   ],
+   "anchor_normalized": [
+    0.50601,
+    0.328526
+   ],
+   "parameters": [
+    "ParamAngleX",
+    "ParamAngleY",
+    "ParamAngleZ",
+    "ParamBreath"
+   ],
+   "draw_order": 45,
+   "physics_notes": "Behind face and torso; low amplitude lag."
+  },
+  {
+   "segment_id": "hair-front",
+   "source_pngs": [
+    "hands-out-s91001.png"
+   ],
+   "anchor_px_832x1248": [
+    416,
+    353
+   ],
+   "anchor_normalized": [
+    0.5,
+    0.282853
+   ],
+   "parameters": [
+    "ParamAngleX",
+    "ParamAngleY",
+    "ParamAngleZ"
+   ],
+   "draw_order": 60,
+   "physics_notes": "Fringe follows head; short soft secondary motion.",
+   "anchor_uncertainty": "Fringe overlap obscures forehead boundary."
+  },
+  {
+   "segment_id": "hair-side-character-left",
+   "source_pngs": [
+    "hands-out-s91001.png"
+   ],
+   "anchor_px_832x1248": [
+    548,
+    446
+   ],
+   "anchor_normalized": [
+    0.658654,
+    0.357372
+   ],
+   "parameters": [
+    "ParamAngleX",
+    "ParamAngleY",
+    "ParamAngleZ"
+   ],
+   "draw_order": 61,
+   "physics_notes": "Character-left side lock (viewer-right); low amplitude lag.",
+   "anchor_uncertainty": "Lock partly occludes ear/hood edge."
+  },
+  {
+   "segment_id": "hair-side-character-right",
+   "source_pngs": [
+    "hands-out-s91001.png"
+   ],
+   "anchor_px_832x1248": [
+    276,
+    450
+   ],
+   "anchor_normalized": [
+    0.331731,
+    0.360577
+   ],
+   "parameters": [
+    "ParamAngleX",
+    "ParamAngleY",
+    "ParamAngleZ"
+   ],
+   "draw_order": 62,
+   "physics_notes": "Character-right side lock (viewer-left); low amplitude lag.",
+   "anchor_uncertainty": "Lock partly occludes hood edge."
+  },
+  {
+   "segment_id": "hair-pink-underlayer",
+   "source_pngs": [
+    "hands-out-s91001.png"
+   ],
+   "anchor_px_832x1248": [
+    299,
+    456
+   ],
+   "anchor_normalized": [
+    0.359375,
+    0.365385
+   ],
+   "parameters": [
+    "ParamAngleX",
+    "ParamAngleY",
+    "ParamAngleZ"
+   ],
+   "draw_order": 63,
+   "physics_notes": "Keep attached to corresponding side locks; no independent range in C1."
+  },
+  {
+   "segment_id": "face-base",
+   "source_pngs": [
+    "hands-out-s91001.png"
+   ],
+   "anchor_px_832x1248": [
+    416,
+    421
+   ],
+   "anchor_normalized": [
+    0.5,
+    0.33734
+   ],
+   "parameters": [
+    "ParamAngleX",
+    "ParamAngleY",
+    "ParamAngleZ"
+   ],
+   "draw_order": 70,
+   "physics_notes": "Head-parented; all facial features share this compact deformer.",
+   "anchor_uncertainty": "Face perimeter partly covered by hair and hood."
+  },
+  {
+   "segment_id": "eye-white-character-left",
+   "source_pngs": [
+    "hands-out-s91001.png"
+   ],
+   "anchor_px_832x1248": [
+    491,
+    405
+   ],
+   "anchor_normalized": [
+    0.590144,
+    0.324519
+   ],
+   "parameters": [
+    "ParamEyeLOpen",
+    "ParamEyeLSmile",
+    "ParamEyeBallX",
+    "ParamEyeBallY"
+   ],
+   "draw_order": 80,
+   "physics_notes": "Character-left = viewer-right; eye window deforms locally."
+  },
+  {
+   "segment_id": "eye-iris-character-left",
+   "source_pngs": [
+    "hands-out-s91001.png"
+   ],
+   "anchor_px_832x1248": [
+    490,
+    408
+   ],
+   "anchor_normalized": [
+    0.588942,
+    0.326923
+   ],
+   "parameters": [
+    "ParamEyeLOpen",
+    "ParamEyeLSmile",
+    "ParamEyeBallX",
+    "ParamEyeBallY"
+   ],
+   "draw_order": 81,
+   "physics_notes": "Keep iris within white through full gaze range."
+  },
+  {
+   "segment_id": "eye-lid-character-left",
+   "source_pngs": [
+    "blink-s90012.png",
+    "happy-s90002.png",
+    "joy-s90003.png",
+    "laugh-s90006.png",
+    "neutral-s90001.png",
+    "pout-s90005.png",
+    "sad-s90010.png",
+    "smirk-s90004.png",
+    "surprised-s90007.png",
+    "talk-s90011.png",
+    "thinking-s90009.png",
+    "wink-s90008.png"
+   ],
+   "anchor_px_832x1248": [
+    491,
+    389
+   ],
+   "anchor_normalized": [
+    0.590144,
+    0.311699
+   ],
+   "parameters": [
+    "ParamEyeLOpen",
+    "ParamEyeLSmile"
+   ],
+   "draw_order": 82,
+   "physics_notes": "Blink lid overlays iris."
+  },
+  {
+   "segment_id": "eye-white-character-right",
+   "source_pngs": [
+    "hands-out-s91001.png"
+   ],
+   "anchor_px_832x1248": [
+    329,
+    411
+   ],
+   "anchor_normalized": [
+    0.395433,
+    0.329327
+   ],
+   "parameters": [
+    "ParamEyeROpen",
+    "ParamEyeRSmile",
+    "ParamEyeBallX",
+    "ParamEyeBallY"
+   ],
+   "draw_order": 80,
+   "physics_notes": "Character-right = viewer-left; eye window deforms locally."
+  },
+  {
+   "segment_id": "eye-iris-character-right",
+   "source_pngs": [
+    "hands-out-s91001.png"
+   ],
+   "anchor_px_832x1248": [
+    331,
+    414
+   ],
+   "anchor_normalized": [
+    0.397837,
+    0.331731
+   ],
+   "parameters": [
+    "ParamEyeROpen",
+    "ParamEyeRSmile",
+    "ParamEyeBallX",
+    "ParamEyeBallY"
+   ],
+   "draw_order": 81,
+   "physics_notes": "Keep iris within white through full gaze range."
+  },
+  {
+   "segment_id": "eye-lid-character-right",
+   "source_pngs": [
+    "blink-s90012.png",
+    "happy-s90002.png",
+    "joy-s90003.png",
+    "laugh-s90006.png",
+    "neutral-s90001.png",
+    "pout-s90005.png",
+    "sad-s90010.png",
+    "smirk-s90004.png",
+    "surprised-s90007.png",
+    "talk-s90011.png",
+    "thinking-s90009.png",
+    "wink-s90008.png"
+   ],
+   "anchor_px_832x1248": [
+    330,
+    394
+   ],
+   "anchor_normalized": [
+    0.396635,
+    0.315705
+   ],
+   "parameters": [
+    "ParamEyeROpen",
+    "ParamEyeRSmile"
+   ],
+   "draw_order": 82,
+   "physics_notes": "Blink lid overlays iris; wink source confirms viewer-left / character-right eye closed with ParamEyeROpen=-1 (expression offset; composed final 0)."
+  },
+  {
+   "segment_id": "brow-character-left",
+   "source_pngs": [
+    "blink-s90012.png",
+    "happy-s90002.png",
+    "joy-s90003.png",
+    "laugh-s90006.png",
+    "neutral-s90001.png",
+    "pout-s90005.png",
+    "sad-s90010.png",
+    "smirk-s90004.png",
+    "surprised-s90007.png",
+    "talk-s90011.png",
+    "thinking-s90009.png",
+    "wink-s90008.png"
+   ],
+   "anchor_px_832x1248": [
+    493,
+    372
+   ],
+   "anchor_normalized": [
+    0.592548,
+    0.298077
+   ],
+   "parameters": [
+    "ParamBrowLY",
+    "ParamBrowLForm"
+   ],
+   "draw_order": 85,
+   "physics_notes": "Character-left = viewer-right; compact vertical/form travel."
+  },
+  {
+   "segment_id": "brow-character-right",
+   "source_pngs": [
+    "blink-s90012.png",
+    "happy-s90002.png",
+    "joy-s90003.png",
+    "laugh-s90006.png",
+    "neutral-s90001.png",
+    "pout-s90005.png",
+    "sad-s90010.png",
+    "smirk-s90004.png",
+    "surprised-s90007.png",
+    "talk-s90011.png",
+    "thinking-s90009.png",
+    "wink-s90008.png"
+   ],
+   "anchor_px_832x1248": [
+    326,
+    380
+   ],
+   "anchor_normalized": [
+    0.391827,
+    0.304487
+   ],
+   "parameters": [
+    "ParamBrowRY",
+    "ParamBrowRForm"
+   ],
+   "draw_order": 85,
+   "physics_notes": "Character-right = viewer-left; compact vertical/form travel."
+  },
+  {
+   "segment_id": "cheek-blush-tears",
+   "source_pngs": [
+    "blink-s90012.png",
+    "happy-s90002.png",
+    "joy-s90003.png",
+    "laugh-s90006.png",
+    "neutral-s90001.png",
+    "pout-s90005.png",
+    "sad-s90010.png",
+    "smirk-s90004.png",
+    "surprised-s90007.png",
+    "talk-s90011.png",
+    "thinking-s90009.png",
+    "wink-s90008.png"
+   ],
+   "anchor_px_832x1248": [
+    416,
+    449
+   ],
+   "anchor_normalized": [
+    0.5,
+    0.359776
+   ],
+   "parameters": [
+    "ParamCheek",
+    "ParamCheekPuff",
+    "ParamAngleX",
+    "ParamAngleY",
+    "ParamAngleZ"
+   ],
+   "draw_order": 88,
+   "physics_notes": "Use sparse overlays for blush/tears; do not bake scene card into face overlays."
+  },
+  {
+   "segment_id": "mouth-closed",
+   "source_pngs": [
+    "blink-s90012.png",
+    "happy-s90002.png",
+    "joy-s90003.png",
+    "laugh-s90006.png",
+    "neutral-s90001.png",
+    "pout-s90005.png",
+    "sad-s90010.png",
+    "smirk-s90004.png",
+    "surprised-s90007.png",
+    "talk-s90011.png",
+    "thinking-s90009.png",
+    "wink-s90008.png"
+   ],
+   "anchor_px_832x1248": [
+    414,
+    475
+   ],
+   "anchor_normalized": [
+    0.497596,
+    0.380609
+   ],
+   "parameters": [
+    "ParamMouthForm",
+    "ParamMouthOpenY"
+   ],
+   "draw_order": 90,
+   "physics_notes": "Local mouth mesh; use existing vowel and form ranges; keep scale restrained."
+  },
+  {
+   "segment_id": "mouth-A",
+   "source_pngs": [
+    "blink-s90012.png",
+    "happy-s90002.png",
+    "joy-s90003.png",
+    "laugh-s90006.png",
+    "neutral-s90001.png",
+    "pout-s90005.png",
+    "sad-s90010.png",
+    "smirk-s90004.png",
+    "surprised-s90007.png",
+    "talk-s90011.png",
+    "thinking-s90009.png",
+    "wink-s90008.png"
+   ],
+   "anchor_px_832x1248": [
+    414,
+    475
+   ],
+   "anchor_normalized": [
+    0.497596,
+    0.380609
+   ],
+   "parameters": [
+    "ParamMouthOpenY",
+    "ParamMouthForm"
+   ],
+   "draw_order": 91,
+   "physics_notes": "Local mouth mesh; use existing vowel and form ranges; keep scale restrained."
+  },
+  {
+   "segment_id": "mouth-I",
+   "source_pngs": [
+    "blink-s90012.png",
+    "happy-s90002.png",
+    "joy-s90003.png",
+    "laugh-s90006.png",
+    "neutral-s90001.png",
+    "pout-s90005.png",
+    "sad-s90010.png",
+    "smirk-s90004.png",
+    "surprised-s90007.png",
+    "talk-s90011.png",
+    "thinking-s90009.png",
+    "wink-s90008.png"
+   ],
+   "anchor_px_832x1248": [
+    414,
+    475
+   ],
+   "anchor_normalized": [
+    0.497596,
+    0.380609
+   ],
+   "parameters": [
+    "ParamMouthOpenY",
+    "ParamMouthForm"
+   ],
+   "draw_order": 92,
+   "physics_notes": "Local mouth mesh; use existing vowel and form ranges; keep scale restrained."
+  },
+  {
+   "segment_id": "mouth-U",
+   "source_pngs": [
+    "blink-s90012.png",
+    "happy-s90002.png",
+    "joy-s90003.png",
+    "laugh-s90006.png",
+    "neutral-s90001.png",
+    "pout-s90005.png",
+    "sad-s90010.png",
+    "smirk-s90004.png",
+    "surprised-s90007.png",
+    "talk-s90011.png",
+    "thinking-s90009.png",
+    "wink-s90008.png"
+   ],
+   "anchor_px_832x1248": [
+    414,
+    475
+   ],
+   "anchor_normalized": [
+    0.497596,
+    0.380609
+   ],
+   "parameters": [
+    "ParamMouthOpenY",
+    "ParamMouthForm",
+    "ParamMouthO"
+   ],
+   "draw_order": 93,
+   "physics_notes": "Local mouth mesh; use existing vowel and form ranges; keep scale restrained."
+  },
+  {
+   "segment_id": "mouth-E",
+   "source_pngs": [
+    "blink-s90012.png",
+    "happy-s90002.png",
+    "joy-s90003.png",
+    "laugh-s90006.png",
+    "neutral-s90001.png",
+    "pout-s90005.png",
+    "sad-s90010.png",
+    "smirk-s90004.png",
+    "surprised-s90007.png",
+    "talk-s90011.png",
+    "thinking-s90009.png",
+    "wink-s90008.png"
+   ],
+   "anchor_px_832x1248": [
+    414,
+    475
+   ],
+   "anchor_normalized": [
+    0.497596,
+    0.380609
+   ],
+   "parameters": [
+    "ParamMouthOpenY",
+    "ParamMouthForm"
+   ],
+   "draw_order": 94,
+   "physics_notes": "Local mouth mesh; use existing vowel and form ranges; keep scale restrained."
+  },
+  {
+   "segment_id": "mouth-O",
+   "source_pngs": [
+    "blink-s90012.png",
+    "happy-s90002.png",
+    "joy-s90003.png",
+    "laugh-s90006.png",
+    "neutral-s90001.png",
+    "pout-s90005.png",
+    "sad-s90010.png",
+    "smirk-s90004.png",
+    "surprised-s90007.png",
+    "talk-s90011.png",
+    "thinking-s90009.png",
+    "wink-s90008.png"
+   ],
+   "anchor_px_832x1248": [
+    414,
+    475
+   ],
+   "anchor_normalized": [
+    0.497596,
+    0.380609
+   ],
+   "parameters": [
+    "ParamMouthOpenY",
+    "ParamMouthForm",
+    "ParamMouthO"
+   ],
+   "draw_order": 95,
+   "physics_notes": "Local mouth mesh; use existing vowel and form ranges; keep scale restrained."
+  },
+  {
+   "segment_id": "mouth-pout",
+   "source_pngs": [
+    "blink-s90012.png",
+    "happy-s90002.png",
+    "joy-s90003.png",
+    "laugh-s90006.png",
+    "neutral-s90001.png",
+    "pout-s90005.png",
+    "sad-s90010.png",
+    "smirk-s90004.png",
+    "surprised-s90007.png",
+    "talk-s90011.png",
+    "thinking-s90009.png",
+    "wink-s90008.png"
+   ],
+   "anchor_px_832x1248": [
+    414,
+    475
+   ],
+   "anchor_normalized": [
+    0.497596,
+    0.380609
+   ],
+   "parameters": [
+    "ParamMouthPout",
+    "ParamMouthForm"
+   ],
+   "draw_order": 96,
+   "physics_notes": "Local mouth mesh; use existing vowel and form ranges; keep scale restrained."
+  },
+  {
+   "segment_id": "neck",
+   "source_pngs": [
+    "hands-out-s91001.png"
+   ],
+   "anchor_px_832x1248": [
+    414,
+    535
+   ],
+   "anchor_normalized": [
+    0.497596,
+    0.428686
+   ],
+   "parameters": [
+    "ParamAngleX",
+    "ParamAngleY",
+    "ParamAngleZ",
+    "ParamBreath"
+   ],
+   "draw_order": 100,
+   "physics_notes": "Tuck under face and hoodie collar."
+  },
+  {
+   "segment_id": "chest",
+   "source_pngs": [
+    "hands-out-s91001.png"
+   ],
+   "anchor_px_832x1248": [
+    416,
+    606
+   ],
+   "anchor_normalized": [
+    0.5,
+    0.485577
+   ],
+   "parameters": [
+    "ParamBreath",
+    "ParamBodyAngleX",
+    "ParamBodyAngleY",
+    "ParamBodyAngleZ"
+   ],
+   "draw_order": 105,
+   "physics_notes": "Follow torso sway; maintain necklace registration."
+  },
+  {
+   "segment_id": "necklace",
+   "source_pngs": [
+    "hands-out-s91001.png"
+   ],
+   "anchor_px_832x1248": [
+    414,
+    549
+   ],
+   "anchor_normalized": [
+    0.497596,
+    0.439904
+   ],
+   "parameters": [
+    "ParamAngleX",
+    "ParamAngleY",
+    "ParamAngleZ",
+    "ParamBreath"
+   ],
+   "draw_order": 110,
+   "physics_notes": "Follow neck/chest with slight secondary swing."
+  },
+  {
+   "segment_id": "hoodie-torso",
+   "source_pngs": [
+    "hands-out-s91001.png"
+   ],
+   "anchor_px_832x1248": [
+    417,
+    704
+   ],
+   "anchor_normalized": [
+    0.501202,
+    0.564103
+   ],
+   "parameters": [
+    "ParamBreath",
+    "ParamBodyAngleX",
+    "ParamBodyAngleY",
+    "ParamBodyAngleZ"
+   ],
+   "draw_order": 120,
+   "physics_notes": "Main body mass; breath scale/translation should be subtle."
+  },
+  {
+   "segment_id": "hoodie-pocket",
+   "source_pngs": [
+    "hands-out-s91001.png"
+   ],
+   "anchor_px_832x1248": [
+    416,
+    758
+   ],
+   "anchor_normalized": [
+    0.5,
+    0.607372
+   ],
+   "parameters": [
+    "ParamBreath",
+    "ParamBodyAngleX",
+    "ParamBodyAngleY",
+    "ParamBodyAngleZ"
+   ],
+   "draw_order": 125,
+   "physics_notes": "Empty front pocket remains visible in canonical pose."
+  },
+  {
+   "segment_id": "hoodie-drawstrings",
+   "source_pngs": [
+    "hands-out-s91001.png"
+   ],
+   "anchor_px_832x1248": [
+    416,
+    651
+   ],
+   "anchor_normalized": [
+    0.5,
+    0.521635
+   ],
+   "parameters": [
+    "ParamBreath",
+    "ParamBodyAngleX",
+    "ParamBodyAngleY",
+    "ParamBodyAngleZ"
+   ],
+   "draw_order": 130,
+   "physics_notes": "Short secondary swing; preserve ends and grommet alignment."
+  },
+  {
+   "segment_id": "sleeve-character-right",
+   "source_pngs": [
+    "hands-out-s91001.png"
+   ],
+   "anchor_px_832x1248": [
+    229,
+    753
+   ],
+   "anchor_normalized": [
+    0.27524,
+    0.603365
+   ],
+   "parameters": [
+    "ParamBodyAngleX",
+    "ParamBodyAngleZ",
+    "ParamBreath"
+   ],
+   "draw_order": 140,
+   "physics_notes": "Canonical hands-out whole-arm silhouette; no elbow bend segment."
+  },
+  {
+   "segment_id": "arm-character-right-hand",
+   "source_pngs": [
+    "hands-out-s91001.png"
+   ],
+   "anchor_px_832x1248": [
+    207,
+    875
+   ],
+   "anchor_normalized": [
+    0.248798,
+    0.701122
+   ],
+   "parameters": [
+    "ParamBodyAngleX",
+    "ParamBodyAngleZ"
+   ],
+   "draw_order": 145,
+   "physics_notes": "Canonical visible hand at side; keep wrist/cuff attached."
+  },
+  {
+   "segment_id": "sleeve-character-left",
+   "source_pngs": [
+    "hands-out-s91001.png"
+   ],
+   "anchor_px_832x1248": [
+    602,
+    752
+   ],
+   "anchor_normalized": [
+    0.723558,
+    0.602564
+   ],
+   "parameters": [
+    "ParamBodyAngleX",
+    "ParamBodyAngleZ",
+    "ParamBreath"
+   ],
+   "draw_order": 140,
+   "physics_notes": "Canonical hands-out whole-arm silhouette; no elbow bend segment."
+  },
+  {
+   "segment_id": "arm-character-left-hand",
+   "source_pngs": [
+    "hands-out-s91001.png"
+   ],
+   "anchor_px_832x1248": [
+    624,
+    875
+   ],
+   "anchor_normalized": [
+    0.75,
+    0.701122
+   ],
+   "parameters": [
+    "ParamBodyAngleX",
+    "ParamBodyAngleZ"
+   ],
+   "draw_order": 145,
+   "physics_notes": "Canonical visible hand at side; keep wrist/cuff attached."
+  },
+  {
+   "segment_id": "arm-variant-pocketed-default",
+   "source_pngs": [
+    "neutral-s90001.png"
+   ],
+   "anchor_px_832x1248": [
+    416,
+    813
+   ],
+   "anchor_normalized": [
+    0.5,
+    0.651442
+   ],
+   "parameters": [
+    "ParamBodyAngleX",
+    "ParamBodyAngleZ"
+   ],
+   "draw_order": 146,
+   "physics_notes": "Legacy expression references place both hands in hoodie pockets; treat as a discrete whole-arm variant, not a bend."
+  },
+  {
+   "segment_id": "arm-variant-hands-out",
+   "source_pngs": [
+    "hands-out-s91001.png"
+   ],
+   "anchor_px_832x1248": [
+    416,
+    815
+   ],
+   "anchor_normalized": [
+    0.5,
+    0.653045
+   ],
+   "parameters": [
+    "ParamBodyAngleX",
+    "ParamBodyAngleZ"
+   ],
+   "draw_order": 146,
+   "physics_notes": "Use complete canonical arms-down pose; both hands visible. Discrete whole-arm variant, not a bend."
+  },
+  {
+   "segment_id": "arm-variant-thinking-chin-hand",
+   "source_pngs": [
+    "thinking-s90009.png"
+   ],
+   "anchor_px_832x1248": [
+    416,
+    472
+   ],
+   "anchor_normalized": [
+    0.5,
+    0.378205
+   ],
+   "parameters": [
+    "ParamAngleX",
+    "ParamAngleY",
+    "ParamAngleZ",
+    "ParamEyeBallX",
+    "ParamEyeBallY",
+    "ParamBrowLY",
+    "ParamBrowRY"
+   ],
+   "draw_order": 147,
+   "physics_notes": "Discrete whole-arm pose: one hand at chin, other pocketed; gaze/brow pose. Not a bend."
+  },
+  {
+   "segment_id": "cargo-shorts",
+   "source_pngs": [
+    "hands-out-s91001.png"
+   ],
+   "anchor_px_832x1248": [
+    416,
+    957
+   ],
+   "anchor_normalized": [
+    0.5,
+    0.766827
+   ],
+   "parameters": [
+    "ParamBodyAngleX",
+    "ParamBodyAngleY",
+    "ParamBodyAngleZ"
+   ],
+   "draw_order": 150,
+   "physics_notes": "Follow torso/hip with short travel; preserve leg connections."
+  },
+  {
+   "segment_id": "cargo-pocket-character-right",
+   "source_pngs": [
+    "hands-out-s91001.png"
+   ],
+   "anchor_px_832x1248": [
+    269,
+    965
+   ],
+   "anchor_normalized": [
+    0.323317,
+    0.773237
+   ],
+   "parameters": [
+    "ParamBodyAngleX",
+    "ParamBodyAngleZ"
+   ],
+   "draw_order": 155,
+   "physics_notes": "Character-right = viewer-left; attached to shorts."
+  },
+  {
+   "segment_id": "cargo-pocket-character-left",
+   "source_pngs": [
+    "hands-out-s91001.png"
+   ],
+   "anchor_px_832x1248": [
+    557,
+    965
+   ],
+   "anchor_normalized": [
+    0.669471,
+    0.773237
+   ],
+   "parameters": [
+    "ParamBodyAngleX",
+    "ParamBodyAngleZ"
+   ],
+   "draw_order": 155,
+   "physics_notes": "Character-left = viewer-right; attached to shorts."
+  },
+  {
+   "segment_id": "sock-character-right",
+   "source_pngs": [
+    "hands-out-s91001.png"
+   ],
+   "anchor_px_832x1248": [
+    290,
+    1080
+   ],
+   "anchor_normalized": [
+    0.348558,
+    0.865385
+   ],
+   "parameters": [
+    "ParamBodyAngleX",
+    "ParamBodyAngleZ"
+   ],
+   "draw_order": 160,
+   "physics_notes": "Keep ankle and shoe planted."
+  },
+  {
+   "segment_id": "sock-character-left",
+   "source_pngs": [
+    "hands-out-s91001.png"
+   ],
+   "anchor_px_832x1248": [
+    548,
+    1080
+   ],
+   "anchor_normalized": [
+    0.658654,
+    0.865385
+   ],
+   "parameters": [
+    "ParamBodyAngleX",
+    "ParamBodyAngleZ"
+   ],
+   "draw_order": 160,
+   "physics_notes": "Keep ankle and shoe planted."
+  },
+  {
+   "segment_id": "shoe-character-right",
+   "source_pngs": [
+    "hands-out-s91001.png"
+   ],
+   "anchor_px_832x1248": [
+    290,
+    1159
+   ],
+   "anchor_normalized": [
+    0.348558,
+    0.928686
+   ],
+   "parameters": [
+    "ParamBodyAngleX",
+    "ParamBodyAngleZ"
+   ],
+   "draw_order": 170,
+   "physics_notes": "Grounded foot; no independent leg parameter in current RANGES."
+  },
+  {
+   "segment_id": "shoe-character-left",
+   "source_pngs": [
+    "hands-out-s91001.png"
+   ],
+   "anchor_px_832x1248": [
+    552,
+    1158
+   ],
+   "anchor_normalized": [
+    0.663462,
+    0.927885
+   ],
+   "parameters": [
+    "ParamBodyAngleX",
+    "ParamBodyAngleZ"
+   ],
+   "draw_order": 170,
+   "physics_notes": "Grounded foot; no independent leg parameter in current RANGES."
+  }
+ ],
+ "dispositions": [
+  {
+   "filename": "hands-out-s91001.png",
+   "base": "canonical full-body base; shared body/hood design; scene card is background",
+   "face": "neutral-like facial appearance only; not expression texture swap",
+   "arm": "canonical both-hands-at-sides pose",
+   "body": "canonical body and outfit",
+   "usable_for": "pose/texture source for all drawable body segments; backdrop must be segmented out"
+  },
+  {
+   "filename": "blink-s90012.png",
+   "base": "both-eyes-closed face source",
+   "face": "both-eyes-closed face source",
+   "arm": "pocketed arms in s90002-s90012 references",
+   "body": "shared scene card",
+   "usable_for": "blink lid/eye reference"
+  },
+  {
+   "filename": "happy-s90002.png",
+   "base": "face/mouth morph source",
+   "face": "face/mouth morph source",
+   "arm": "pocketed arms in s90002-s90012 references",
+   "body": "shared scene card",
+   "usable_for": "facial feature and expression source only; no body texture swap"
+  },
+  {
+   "filename": "joy-s90003.png",
+   "base": "face/mouth morph source",
+   "face": "face/mouth morph source",
+   "arm": "pocketed arms in s90002-s90012 references",
+   "body": "shared scene card",
+   "usable_for": "facial feature and expression source only; no body texture swap"
+  },
+  {
+   "filename": "laugh-s90006.png",
+   "base": "face/mouth morph source",
+   "face": "face/mouth morph source",
+   "arm": "pocketed arms in s90002-s90012 references",
+   "body": "shared scene card",
+   "usable_for": "facial feature and expression source only; no body texture swap"
+  },
+  {
+   "filename": "neutral-s90001.png",
+   "base": "clean facial baseline",
+   "face": "clean facial baseline",
+   "arm": "pocketed arms",
+   "body": "plain white background; no scene card",
+   "usable_for": "expression comparison only; not body/texture source"
+  },
+  {
+   "filename": "pout-s90005.png",
+   "base": "face/mouth morph source",
+   "face": "face/mouth morph source",
+   "arm": "pocketed arms in s90002-s90012 references",
+   "body": "shared scene card",
+   "usable_for": "facial feature and expression source only; no body texture swap"
+  },
+  {
+   "filename": "sad-s90010.png",
+   "base": "face/mouth morph source",
+   "face": "face/mouth morph source",
+   "arm": "pocketed arms in s90002-s90012 references",
+   "body": "shared scene card",
+   "usable_for": "facial feature and expression source only; no body texture swap"
+  },
+  {
+   "filename": "smirk-s90004.png",
+   "base": "face/mouth morph source",
+   "face": "face/mouth morph source",
+   "arm": "pocketed arms in s90002-s90012 references",
+   "body": "shared scene card",
+   "usable_for": "facial feature and expression source only; no body texture swap"
+  },
+  {
+   "filename": "surprised-s90007.png",
+   "base": "face/mouth morph source",
+   "face": "face/mouth morph source",
+   "arm": "pocketed arms in s90002-s90012 references",
+   "body": "shared scene card",
+   "usable_for": "facial feature and expression source only; no body texture swap"
+  },
+  {
+   "filename": "talk-s90011.png",
+   "base": "face/mouth morph source",
+   "face": "face/mouth morph source",
+   "arm": "pocketed arms in s90002-s90012 references",
+   "body": "shared scene card",
+   "usable_for": "facial feature and expression source only; no body texture swap"
+  },
+  {
+   "filename": "thinking-s90009.png",
+   "base": "face plus gaze/brow pose",
+   "face": "face plus gaze/brow pose",
+   "arm": "thinking chin-hand variant",
+   "body": "shared scene card",
+   "usable_for": "face pose reference; chin-hand is a discrete whole-arm variant; not canonical body base"
+  },
+  {
+   "filename": "wink-s90008.png",
+   "base": "one-eye-closed face source",
+   "face": "one-eye-closed face source",
+   "arm": "pocketed arms in s90002-s90012 references",
+   "body": "shared scene card",
+   "usable_for": "wink face reference; viewer-left / character-right eye is closed; driver ParamEyeROpen=-1 (expression offset; composed final 0)"
+  },
+  {
+   "filename": "hands-out-alpha-s91001.png",
+   "base": "derived matting/test output; not one of 13 authored pose/expression PNGs",
+   "face": "none",
+   "arm": "none",
+   "body": "derived foreground/matting evidence; do not use as authored face/body reference",
+   "usable_for": "C2 matting review only; inspect against canonical source before using alpha"
+  },
+  {
+   "filename": "hands-out-white-s91001.png",
+   "base": "derived matting/test output; not one of 13 authored pose/expression PNGs",
+   "face": "none",
+   "arm": "none",
+   "body": "derived foreground/matting evidence; do not use as authored face/body reference",
+   "usable_for": "C2 matting review only; inspect against canonical source before using alpha"
+  }
+ ],
+ "proportions_vs_cowboy": [
+  "Head plus hood dominates the upper approximately 55% of the 1248 px frame; verify against model bounds in C2.",
+  "Torso reads as one hoodie mass.",
+  "Legs and shoes are short relative to the head and torso.",
+  "AngleX, AngleY, AngleZ and BodyAngle ranges in existing RANGES must be re-validated for chibi in C2; do not change RANGES in C1.",
+  "The face and all source parts require matte extraction and alignment before mesh deformation; the s90 images are not registered as a canonical body texture."
+ ],
+ "anchor_reference_points": {
+  "hood_apex": [
+   400,
+   31
+  ],
+  "hood_fin_tip_character_left": [
+   748,
+   380
+  ],
+  "hood_fin_tip_character_right": [
+   101,
+   450
+  ],
+  "goggle_band_center": [
+   415,
+   302
+  ],
+  "face_center": [
+   416,
+   421
+  ],
+  "eye_character_left": [
+   491,
+   405
+  ],
+  "eye_character_right": [
+   329,
+   411
+  ],
+  "brow_character_left": [
+   493,
+   372
+  ],
+  "brow_character_right": [
+   326,
+   380
+  ],
+  "mouth_center": [
+   414,
+   475
+  ],
+  "hoodie_pocket_corners": [
+   [
+    302,
+    716
+   ],
+   [
+    529,
+    716
+   ],
+   [
+    529,
+    801
+   ],
+   [
+    302,
+    801
+   ]
+  ],
+  "hands_character_right": [
+   207,
+   875
+  ],
+  "hands_character_left": [
+   624,
+   875
+  ],
+  "shorts_center": [
+   416,
+   957
+  ],
+  "shoe_character_right": [
+   290,
+   1159
+  ],
+  "shoe_character_left": [
+   552,
+   1158
+  ]
+ },
+ "anchor_measurement_note": "Coordinates are visual landmark estimates checked against the canonical source non-white mask and canvas grid; occluded shell/face/hair seams are called out on affected segment anchors. Bounding silhouette mask uses RGB any-channel <245; background scene card makes this mask unsuitable as a character cutout."
 }
