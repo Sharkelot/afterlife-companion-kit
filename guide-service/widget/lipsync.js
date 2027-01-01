@@ -20,7 +20,7 @@
     holdMs: 70,         // minimum time a mouth shape is held
     xfadeMs: 75,        // cross-fade between two sprites (60-90 ms)
     xfadeReducedMs: 140,// slower fade for reduced / safe motion
-    leadMs: 40,         // look-ahead: start the fade this long before the next viseme begins
+    leadMs: 80,         // look-ahead offsets the blend midpoint and the final mouth filter delay
     attackMs: 30, releaseMs: 120,   // amplitude envelope (live AnalyserNode)
     exactMs: 10,        // follower when the envelope is precomputed from the buffer (audioEnvelope): it is already smooth and on time
     restMs: 120,        // open -> rest at the end of speech

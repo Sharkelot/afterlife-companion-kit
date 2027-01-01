@@ -24,7 +24,7 @@
   // Per-frame smoothing of the final ParamMouth* values: two cascaded first-order lags, so every shape change, open/close
   // and talk <-> idle hand-over is an S-shaped ramp (~90 ms 10-90%) instead of a one-frame step. Its ~55 ms delay is paid back by the lipsync look-ahead (leadMs).
   class MouthFilter {
-    constructor(opts) { opts = opts || {}; this.attackMs = opts.attackMs || 28; this.releaseMs = opts.releaseMs || 40; this.a = {}; this.b = {}; this.last = null; }
+    constructor(opts) { opts = opts || {}; this.attackMs = opts.attackMs || 28; this.releaseMs = opts.releaseMs || 34; this.a = {}; this.b = {}; this.last = null; }
     update(values, now) {
       const dt = this.last === null ? 16 : clamp(now - this.last, 0, 100); this.last = now;
       const out = Object.assign({}, values);
@@ -55,11 +55,15 @@
   }
   const MOTION = { full: 1, calm: .45, rest: 0 };   // rest = OS prefers-reduced-motion: rest pose + blinks
   class IdleScheduler {
-    constructor(opts) { opts = opts || {}; this.rng = opts.rng || Math.random; this.motion = MOTION[opts.motion] !== undefined ? opts.motion : opts.reduced ? 'rest' : 'full'; this.nextBlink = 0; this.blinkAt = 0; this.blinkLen = 190; this.double = false; this.gaze = { x: 0, y: 0 }; this.lastNow = null; }
+    constructor(opts) { opts = opts || {}; this.rng = opts.rng || Math.random; this.motion = MOTION[opts.motion] !== undefined ? opts.motion : opts.reduced ? 'rest' : 'full'; this.nextBlink = 0; this.blinkAt = 0; this.blinkLen = 190; this.double = false; this.gaze = { x: 0, y: 0 }; this.lastNow = null; this.gain = null; }
     get reduced() { return this.motion === 'rest'; }
     set reduced(v) { this.motion = v ? 'rest' : 'full'; }
     update(now, gaze) {
       const out = {};
+      const dt = this.lastNow === null ? 16 : clamp(now - this.lastNow, 0, 100), target = MOTION[this.motion];
+      this.gain = this.gain === null ? target : this.gain + (target - this.gain) * (1 - Math.exp(-dt / 350));
+      if (Math.abs(this.gain - target) < .001) this.gain = target;
+      this.lastNow = now;
       if (!this.nextBlink) this.nextBlink = now + 2500 + this.rng() * 3500;
       if (!this.blinkAt && now >= this.nextBlink) { this.blinkAt = now; this.blinkLen = 190; this.double = this.rng() < .18; }
       if (this.blinkAt) {
@@ -67,24 +71,20 @@
         if (p < 1) out.ParamEyeLOpen = out.ParamEyeROpen = p < .37 ? 1 - ease(p / .37) : ease((p - .37) / .63);
         else { this.blinkAt = 0; this.nextBlink = now + (this.double ? 150 : 2500 + this.rng() * 3500); this.double = false; }
       }
-      if (this.reduced) {   // write rest values: the runtime keeps a parameter's last saved value when it is not written
-        out.ParamBreath = out.ParamAngleX = out.ParamAngleY = out.ParamAngleZ = out.ParamBodyAngleX = out.ParamBodyAngleZ = out.ParamEyeBallX = out.ParamEyeBallY = out.ParamArmLA = out.ParamArmRA = 0;
-        this.lastNow = null; this.gaze = { x: 0, y: 0 };
-      } else {
-        const dt = this.lastNow === null ? 16 : clamp(now - this.lastNow, 0, 100); this.lastNow = now;
-        const a = 1 - Math.exp(-dt / 180), gx = clamp(gaze && gaze.x, -1, 1), gy = clamp(gaze && gaze.y, -1, 1);
+      {
+        const a = 1 - Math.exp(-dt / 180), gx = this.reduced ? 0 : clamp(gaze && gaze.x, -1, 1), gy = this.reduced ? 0 : clamp(gaze && gaze.y, -1, 1);
         this.gaze.x += (gx - this.gaze.x) * a; this.gaze.y += (gy - this.gaze.y) * a;
-        const t = now / 1000, k = MOTION[this.motion];   // calm (ds SAFE) keeps breath + blinks and damps sway/gaze; it never freezes
-        out.ParamBreath = .5 + .5 * Math.sin(t * 2 * Math.PI / 3.5);
+        const t = now / 1000, k = this.gain;   // calm (ds SAFE) keeps breath + blinks and damps sway/gaze; it never freezes
+        out.ParamBreath = this.reduced ? k * (.5 + .5 * Math.sin(t * 2 * Math.PI / 3.5)) : .5 + .5 * Math.sin(t * 2 * Math.PI / 3.5);
         // amplitudes follow the rig's authored idle (model.idle.motion3.json: AngleX ±5.9, AngleZ ±3.9, BodyAngleX ≈±3)
-        out.ParamAngleX = k * (4.5 * Math.sin(t * .53) + 1.4 * Math.sin(t * 1.31 + 1) + this.gaze.x * 12);
-        out.ParamAngleY = k * (2 * Math.sin(t * .41 + 2) + this.gaze.y * 9);
-        out.ParamAngleZ = k * (3.2 * Math.sin(t * .29) + .8 * Math.sin(t * .83));
-        out.ParamBodyAngleX = k * (2.6 * Math.sin(t * .21 + .5) + this.gaze.x * 3);
-        out.ParamBodyAngleZ = k * 1.6 * Math.sin(t * .17 + 1.3);
-        out.ParamArmLA = k * 1.5 * Math.sin(t * .21 + .5 + Math.PI);
-        out.ParamArmRA = k * 1.5 * Math.sin(t * .21 + .5);
-        out.ParamEyeBallX = this.gaze.x * .9; out.ParamEyeBallY = this.gaze.y * .9;
+        out.ParamAngleX = k ? k * (4.5 * Math.sin(t * .53) + 1.4 * Math.sin(t * 1.31 + 1) + this.gaze.x * 12) : 0;
+        out.ParamAngleY = k ? k * (2 * Math.sin(t * .41 + 2) + this.gaze.y * 9) : 0;
+        out.ParamAngleZ = k ? k * (3.2 * Math.sin(t * .29) + .8 * Math.sin(t * .83)) : 0;
+        out.ParamBodyAngleX = k ? k * (4.8 * Math.sin(t * .21 + .5) + this.gaze.x * 3) : 0;
+        out.ParamBodyAngleZ = k ? k * 1.6 * Math.sin(t * .17 + 1.3) : 0;
+        out.ParamArmLA = k ? k * 1.5 * Math.sin(t * .21 + .5 + Math.PI) : 0;
+        out.ParamArmRA = k ? k * 1.5 * Math.sin(t * .21 + .5) : 0;
+        out.ParamEyeBallX = k ? k * this.gaze.x * .9 : 0; out.ParamEyeBallY = k ? k * this.gaze.y * .9 : 0;
       }
       return out;
     }

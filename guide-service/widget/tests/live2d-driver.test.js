@@ -134,12 +134,20 @@ test('idle blink timing is seeded and reduced motion holds sway, gaze, arms and 
   for (const k of ['ParamBreath', 'ParamAngleX', 'ParamAngleY', 'ParamAngleZ', 'ParamBodyAngleX', 'ParamEyeBallX', 'ParamEyeBallY', 'ParamArmLA', 'ParamArmRA']) assert.equal(pose[k], 0, k);
 });
 
-test('switching to reduced motion mid-session writes rest values (the runtime would otherwise keep the last pose)', () => {
+test('switching to reduced motion ramps to explicit rest values (runtime keeps last values otherwise)', () => {
   const idle = new IdleScheduler({ rng: () => 0.5 });
   let moving = {}; for (let t = 0; t < 3000; t += 16) moving = idle.update(t, { x: 1, y: 1 });
+  moving = idle.update(3000, { x: 1, y: 1 });
   assert.ok(Math.abs(moving.ParamAngleX) > 0.5 && moving.ParamBreath > 0, 'starts from a moving, looking pose');
   idle.reduced = true;
-  const rest = compose({ idle: idle.update(3016, { x: 1, y: 1 }), expr: {} });
+  let prev = moving, duration = 0, rest;
+  for (let t = 3016; t <= 6000; t += 16) {
+    const next = idle.update(t, { x: 1, y: 1 });
+    for (const k of ['ParamAngleX', 'ParamAngleZ', 'ParamBodyAngleX']) assert.ok(Math.abs(next[k] - prev[k]) <= 2, `${k}: ${prev[k]} -> ${next[k]}`);
+    if (t <= 3500 && Object.values(next).some((v) => v !== 0)) duration = t - 3000;
+    prev = next; rest = next;
+  }
+  assert.ok(duration >= 250, `ramp lasted ${duration} ms`);
   for (const k of ['ParamBreath', 'ParamAngleX', 'ParamAngleY', 'ParamAngleZ', 'ParamBodyAngleX', 'ParamEyeBallX', 'ParamEyeBallY']) assert.equal(rest[k], 0, k);
 });
 
@@ -168,6 +176,12 @@ test('idle arm sway is small, counter-phase, and motion-scaled', () => {
   assert.ok(Math.abs(full.ParamArmLA + full.ParamArmRA) < 1e-9);
   assert.ok(Math.abs(calm.ParamArmRA - full.ParamArmRA * .45) < 1e-9);
   assert.equal(new IdleScheduler({ motion: 'rest' }).update(2500).ParamArmLA, 0);
+});
+
+test('idle body sway clears 1.5 degrees within five seconds', () => {
+  const idle = new IdleScheduler({ motion: 'full', rng: () => .5 });
+  const values = []; for (let t = 0; t <= 5000; t += 50) values.push(idle.update(t, { x: 0, y: 0 }).ParamBodyAngleX);
+  assert.ok(Math.max(...values) - Math.min(...values) >= 1.5);
 });
 
 test('calm (ds SAFE) stays alive: full breath, damped sway; full mode sways visibly', () => {

@@ -127,6 +127,22 @@ test('Lipsync: look-ahead starts the fade before the next viseme begins (and lan
   assert.ok(fr[Math.round(0.5 * 60) + 3].weights.U > 0.8);
 });
 
+test('Lipsync -> mouth filter lands each 50% shape transition within 20 ms of its boundary', () => {
+  const D = require('../live2d-driver.js');
+  const segs = [{start:0,end:.5,k:'A'},{start:.5,end:1,k:'I'},{start:1,end:1.5,k:'U'},{start:1.5,end:2,k:'O'}];
+  const ls = new L.Lipsync(); ls.setTimeline(segs, true); const filter = new D.MouthFilter(), values = [];
+  for (let ms = 0; ms <= 2000; ms += 16) {
+    const s = ls.update(ms / 1000, ms, 1), e = L.easeInOut(s.p), weights = {[s.from]: 1-e};
+    weights[s.to] = (weights[s.to] || 0) + e;
+    values.push({ms, form: filter.update(D.mouthParams({weights, open:s.open}, {hasMouthO:true}), ms).ParamMouthForm});
+  }
+  const levels = [(.05 + 1) / 2, (1 + -1) / 2, (-1 + -.5) / 2];
+  for (const [i, boundary] of [.5, 1, 1.5].entries()) {
+    const target = levels[i], up = i === 0, hit = values.find(v => v.ms >= boundary*1000-240 && (up ? v.form >= target : (i === 1 ? v.form <= target : v.form >= target)));
+    assert.ok(hit && Math.abs(hit.ms - boundary*1000) <= 20, `boundary ${boundary}s: ${hit && hit.ms}ms`);
+  }
+});
+
 test('Lipsync: quiet syllables open less (cross-opacity and scaleY follow the amplitude envelope)', () => {
   const mk = (amp) => { const ls = new L.Lipsync(); ls.setTimeline([{ start: 0, end: 3, k: 'A' }]); let s; for (let t = 0; t < 1.5; t += 1 / 60) { ls.update(t, t * 1000, 1); } for (let t = 1.5; t < 2.5; t += 1 / 60) s = ls.update(t, t * 1000, amp); return s; };
   const loud = mk(1), quiet = mk(0.15), silent = mk(0.0);
