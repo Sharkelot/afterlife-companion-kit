@@ -131,22 +131,25 @@ pink = (r > g * 1.18) & (b > g * 1.12) & (r > 80)
 dark_blue = (b > r * 1.25) & (b > g * 1.05) & (b > 25) & (g < 120)
 yy = np.indices(alpha.shape)[0]
 # Keep the shaded, anti-aliased tips opaque too; they are still teeth, not a see-through green notch.
-tooth_holes = rim & (mx > 120) & (sat < 110) & (yy < 300)
-tooth_backing = rim & (yy < 300) & (rgba[..., 3] <= 32) & ndimage.binary_dilation(teeth, iterations=3)
-_, (dy, dx) = ndimage.distance_transform_edt(~(alpha & teeth), return_indices=True)
+tooth_holes = rim & (mx > 120) & (sat < 110) & (yy < 285)
+tooth_backing = rim & opening & (yy < 285) & (rgba[..., 3] <= 32)
+_, (dy, dx) = ndimage.distance_transform_edt(~(alpha & dark_blue), return_indices=True)
 rgba[tooth_backing, :3] = rgba[dy[tooth_backing], dx[tooth_backing], :3]
 rgba[..., 3] = np.where(tooth_holes | tooth_backing, 255, rgba[..., 3]).astype(np.uint8)
 alpha = rgba[..., 3] > 32
 # Dark-blue edging counts only beside the band's teeth/cyan/pink; dark fringe hair below it is hair, not band.
-band_core = alpha & rim & ((teeth & (yy < 300)) | cyan | pink)
+band_core = alpha & rim & ((teeth & (yy < 285)) | cyan | pink)
 band_cyan = alpha & rim & cyan
 band_bottom = np.where(band_cyan.any(axis=0), band_cyan.shape[0] - 1 - np.argmax(band_cyan[::-1], axis=0), -1)
 edging = dark_blue & (ndimage.binary_dilation(band_core, iterations=6) | (yy <= band_bottom[None, :]))
 front_mask = band_core | (alpha & rim & edging) | tooth_backing
 # The cut band and the fringe meet on anti-aliased boundaries; this tiny overlap seals the moving tooth tips.
 tooth_overlap = ndimage.binary_dilation(front_mask, iterations=22) & rim & (yy < 300)
+# Invent colour only where the drawing is see-through; drawn teeth and the navy gaps between them keep their own.
+tooth_fill = tooth_overlap & (rgba[..., 3] <= 32)
 _, (by, bx) = ndimage.distance_transform_edt(~front_mask, return_indices=True)
-rgba[tooth_overlap, :3] = rgba[by[tooth_overlap], bx[tooth_overlap], :3]
+rgba[tooth_fill, :3] = rgba[by[tooth_fill], bx[tooth_fill], :3]
+rgba[tooth_fill, 3] = 255
 front_mask |= tooth_overlap
 # Only the band itself (its one big piece): stray islands would be cut from the face/fringe and lost as holes.
 labels, count = ndimage.label(front_mask, structure=np.ones((3, 3)))
