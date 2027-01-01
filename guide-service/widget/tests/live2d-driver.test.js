@@ -155,3 +155,8 @@ test('calm (ds SAFE) stays alive: full breath, damped sway; full mode sways visi
   assert.equal(range('rest', 'ParamAngleX'), 0); assert.equal(range('rest', 'ParamBreath'), 0);
   assert.equal(new IdleScheduler({ reduced: true }).motion, 'rest');
 });
+
+test('a closed idle mouth does not damp an expression mouth; an open tail still blends', () => {
+  assert.equal(compose({ expr: { ParamMouthOpenY: .8 }, mouth: { ParamMouthOpenY: 0 } }).ParamMouthOpenY, .8);
+  assert.ok(Math.abs(compose({ expr: { ParamMouthOpenY: .8 }, mouth: { ParamMouthOpenY: .2 } }).ParamMouthOpenY - .59) < 1e-9);
+});

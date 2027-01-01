@@ -99,7 +99,7 @@
       let v = (idle[k] || 0) + (expr[k] || 0);
       if (blink) v = (idle[k] === undefined ? 1 : idle[k]) * (1 + (expr[k] || 0));
       if (talking && /^ParamMouth/.test(k)) v = mouth[k] === undefined ? v : lerp(v, mouth[k], clamp(mouthBlend, 0, 1));
-      else if (mouth[k] !== undefined && /^ParamMouth/.test(k)) v = lerp(v, mouth[k], .35);
+      else if (mouth[k] && /^ParamMouth/.test(k)) v = lerp(v, mouth[k], .35);   // a closed idle mouth (0) must not damp an expression mouth
       out[k] = clamp(override[k] === undefined ? v : override[k], range[0], range[1]);
     }
     return out;
