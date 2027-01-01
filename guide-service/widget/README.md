@@ -19,7 +19,7 @@ All are optional:
 - `data-tour-site`: tour key to use instead of hostname matching.
 - `data-avatar`: registered avatar id (default: `tamsin-rook`).
 - `data-avatar-mode="live2d"`: opt into the Live2D rig; sprite frames remain the default.
-- `data-live2d-model`: Cubism 4 model JSON URL/path (default `avatars/tamsin/live2d-cowboy/model.model3.json`, waist-up; full body: `avatars/tamsin/live2d/model.model3.json`). A missing model falls back to sprites.
+- `data-live2d-model`: Cubism 4 model JSON URL/path (default `avatars/tamsin/live2d-chibi-cowboy/model.model3.json`, waist-up chibi). The guide bar's model button cycles Chibi (waist-up) → Full (full-body chibi) → Adult (cowboy) and persists the choice as `ahg.model`; an explicit `data-live2d-model` overrides the stored choice. A missing model falls back to sprites.
 - `data-live2d-core`: URL/path for separately installed `live2dcubismcore.min.js`; defaults to `vendor/live2dcubismcore.min.js`.
 - `data-avatar-focus="x,y,zoom"`: normalized crop focus and zoom for the minimised head bubble.
 - `data-style`: `prism-mint`, `signal-coral`, `neon-magenta`, `acid-volt`, or `holo-violet`.

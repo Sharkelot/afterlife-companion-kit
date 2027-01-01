@@ -6,7 +6,7 @@
  *   data-tour-site  force a site key from the tour file (default: match location.hostname)
  *   data-avatar     avatar id (default tamsin-rook); data-avatar-focus="x,y,zoom" (launcher head crop)
  *   data-avatar-mode live2d (opt-in; otherwise the sprite avatar remains active)
- *   data-live2d-model model JSON URL/path (default avatars/tamsin/live2d-cowboy/model.model3.json); full-body: avatars/tamsin/live2d/model.model3.json
+ *   data-live2d-model model JSON URL/path (default avatars/tamsin/live2d-chibi-cowboy/model.model3.json)
  *   data-live2d-core  separately installed Cubism Core script URL/path
  *   data-style      prism-mint | signal-coral | neon-magenta | acid-volt | holo-violet
  *   data-mode       auto | dark | light
@@ -88,6 +88,15 @@
     get: (k, d) => { try { const v = localStorage.getItem('ahg.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
     set: (k, v) => { try { localStorage.setItem('ahg.' + k, JSON.stringify(v)); } catch (e) { /* private mode */ } },
   };
+  const LIVE2D_MODELS = [
+    { id: 'chibi-cowboy', label: 'Chibi' }, { id: 'chibi', label: 'Full' }, { id: 'cowboy', label: 'Adult' },
+  ];
+  const LIVE2D_DEFAULT = 'chibi-cowboy';
+  const selectLive2DModel = (override, stored) => override
+    ? LIVE2D_MODELS.find((m) => override === m.id || override.endsWith(`/live2d-${m.id}/model.model3.json`))?.id || LIVE2D_DEFAULT
+    : LIVE2D_MODELS.some((m) => m.id === stored) ? stored : LIVE2D_DEFAULT;
+  const nextLive2DModel = (id) => LIVE2D_MODELS[(LIVE2D_MODELS.findIndex((m) => m.id === id) + 1) % LIVE2D_MODELS.length].id;
+  const live2dModelPath = (id) => `avatars/tamsin/live2d-${id}/model.model3.json`;
 
   /* ---------- Mock API (used until the real endpoints are detected) ---------- */
   const MOCK_REPLIES = [
@@ -121,6 +130,8 @@ button.primary{background:var(--pri);color:var(--onPri);border-color:var(--pri);
 .figure{--rim:var(--priTx);position:fixed;right:max(-2.5vw,-36px);bottom:0;height:var(--fh);aspect-ratio:1000/1040;pointer-events:none;z-index:1;background:none;border:0;transform-origin:50% 100%;animation:bob 5.2s ease-in-out infinite;filter:drop-shadow(0 0 1.5px color-mix(in srgb,var(--rim) 85%,transparent)) drop-shadow(0 0 10px color-mix(in srgb,var(--rim) 38%,transparent)) drop-shadow(0 8px 14px rgb(0 0 0/.38))}
 .figure .frames{position:absolute;inset:0;pointer-events:none}
 .figure[data-live2d="true"]{animation:none}.figure[data-live2d="true"] .frames{display:none}
+/* waist-up chibi: 4:3 canvas, drawn in its middle x 26-79%; shifted right so she stands clear of the panel */
+.figure[data-live2d="true"][data-l2d-model="chibi-cowboy"]{aspect-ratio:4/3;translate:15% 0}
 .figure .fr{position:absolute;inset:0;visibility:hidden;pointer-events:none}
 /* the idle bob holds still while she talks: only the mouth moves */
 .figure[data-speaking="true"]{animation-play-state:paused}
@@ -198,6 +209,7 @@ button[data-rec=true] .rec{display:inline-block;animation:pulse 1s infinite}
   .figure{right:-8px;bottom:calc(var(--sheet,0px) + var(--bar,0px) - 3px)}
   /* Live2D on a phone: VTuber framing, a bigger bust-up figure standing behind the sheet (which covers her hips) */
   .figure[data-live2d="true"]{height:calc(var(--fh) * 1.5);right:-14px;bottom:calc(var(--sheet,0px) + var(--bar,0px) - var(--fh) * .42)}
+  .figure[data-live2d="true"][data-l2d-model="chibi-cowboy"]{translate:none}
   .panel{right:0;left:0;bottom:var(--bar,0px);width:auto;border-radius:16px 16px 0 0;border-width:1px 0 0}
   .panel::after{display:none}
   .inner{max-height:44dvh}
@@ -237,6 +249,7 @@ button[data-rec=true] .rec{display:inline-block;animation:pulse 1s infinite}
     <button data-act="mute" aria-pressed="false" aria-label="Mute voice"><span data-role="mutetx">Mute</span></button>
     <button data-act="caps" aria-pressed="true" aria-label="Captions">CC</button>
     <button data-act="persona" aria-pressed="true" aria-label="Tsundere mode"><span data-role="personatx">Tsundere</span></button>
+    <button data-act="model" data-role="model" aria-label="Switch model"><span data-role="modeltx">Chibi</span></button>
     <button data-act="tour" aria-label="Start site tour">Tour</button>
   </div>
   <form class="ask" data-role="form"><label class="sr" for="q">Ask the guide</label>
@@ -265,6 +278,7 @@ button[data-rec=true] .rec{display:inline-block;animation:pulse 1s infinite}
       this.tour = null;
       this.rec = null;
       this.mouthState = null;
+      this.modelId = selectLive2DModel(SD.live2dModel, store.get('model'));
       this.prefs = { mute: store.get('mute', false), caps: store.get('caps', true), persona: SD.persona || store.get('persona', 'tsundere'),
         style: SD.style || store.get('style', 'prism-mint'), mode: SD.mode || store.get('mode', 'auto') };
     }
@@ -312,7 +326,9 @@ button[data-rec=true] .rec{display:inline-block;animation:pulse 1s infinite}
     async loadLive2D() {
       this.dropLive2D(); const gen = this._l2dGen;   // a newer load or a disconnect invalidates this one
       const fig = this.$('avatar'), host = document.createElement('div');
+      fig.dataset.l2dModel = this.modelId;
       host.style.cssText = 'position:absolute;inset:0;overflow:hidden'; fig.appendChild(host); fig.dataset.live2d = 'true';
+      this.syncButtons();
       // the widget's ?v= is merged into each URL's own query (an owner's Core URL keeps its query and fragment)
       const withV = (src) => { const u = new URL(src, WIDGET_BASE); new URLSearchParams(VQ).forEach((v, k) => u.searchParams.set(k, v)); return u.href; };
       const load = (src) => new Promise((resolve, reject) => { const s = document.createElement('script'); s.src = withV(src); s.onload = resolve; s.onerror = reject; document.head.appendChild(s); });
@@ -324,7 +340,8 @@ button[data-rec=true] .rec{display:inline-block;animation:pulse 1s infinite}
         if (!window.AfterlifeLive2D) await load('live2d-driver.js');
         if (!window.AfterlifeLive2DLoader) await load('live2d.js');
         if (stale()) { host.remove(); return; }
-        const l2d = await window.AfterlifeLive2DLoader.create(host, { model: new URL(SD.live2dModel || 'avatars/tamsin/live2d-cowboy/model.model3.json', WIDGET_BASE).href, motion: live2dMotion() });
+        const selected = this._modelChosen ? live2dModelPath(this.modelId) : SD.live2dModel || live2dModelPath(this.modelId);
+        const l2d = await window.AfterlifeLive2DLoader.create(host, { model: new URL(selected, WIDGET_BASE).href, motion: live2dMotion() });
         if (stale()) { l2d.destroy(); return; }
         this.live2d = l2d;
         this.live2d.setEmotion(fig.dataset.emo || 'neutral');
@@ -334,6 +351,7 @@ button[data-rec=true] .rec{display:inline-block;animation:pulse 1s infinite}
       } catch (_) {
         if (gen !== this._l2dGen) return;
         fig.dataset.live2d = 'false'; host.remove();
+        this.syncButtons();
         if (!window._afterlifeLive2dWarned) { window._afterlifeLive2dWarned = true; console.warn('Live2D unavailable; using sprite avatar.'); }
       }
     }
@@ -666,6 +684,11 @@ button[data-rec=true] .rec{display:inline-block;animation:pulse 1s infinite}
       const ts = p.persona === 'tsundere';
       $('persona').setAttribute('aria-pressed', String(ts)); this.$('personatx').textContent = ts ? 'Tsundere' : 'Plain';
       $('persona').setAttribute('aria-label', ts ? 'Tsundere mode on. Switch to plain.' : 'Plain mode on. Switch to tsundere.');
+      const model = LIVE2D_MODELS.find((m) => m.id === this.modelId) || LIVE2D_MODELS[0];
+      const next = LIVE2D_MODELS.find((m) => m.id === nextLive2DModel(model.id));
+      this.$('modeltx').textContent = model.label;
+      this.$('model').setAttribute('aria-label', `Current model ${model.label}. Switch to ${next.label}.`);
+      this.$('model').hidden = this.$('avatar').dataset.live2d !== 'true';
       if (this.master) this.master.gain.value = p.mute ? 0 : 1;
       this.$('mock').hidden = !this.mock;
     }
@@ -674,6 +697,10 @@ button[data-rec=true] .rec{display:inline-block;animation:pulse 1s infinite}
       else if (a === 'mute') { this.prefs.mute = !this.prefs.mute; store.set('mute', this.prefs.mute); this.syncButtons(); this.announce(this.prefs.mute ? 'Voice muted' : 'Voice on'); }
       else if (a === 'caps') { this.prefs.caps = !this.prefs.caps; store.set('caps', this.prefs.caps); this.syncButtons(); }
       else if (a === 'persona') { this.prefs.persona = this.prefs.persona === 'plain' ? 'tsundere' : 'plain'; store.set('persona', this.prefs.persona); this.syncButtons(); this.announce(`Persona: ${this.prefs.persona}`); }
+      else if (a === 'model' && this.$('avatar').dataset.live2d === 'true') {
+        this.modelId = nextLive2DModel(this.modelId); this._modelChosen = true; store.set('model', this.modelId); this.syncButtons();
+        this.announce(`Model: ${LIVE2D_MODELS.find((m) => m.id === this.modelId).label}`); this.loadLive2D();
+      }
       else if (a === 'tour') this.startTour();
       else if (a === 'tour-next') this.tourGo(this.tour.i + 1);
       else if (a === 'tour-prev') this.tourGo(this.tour.i - 1);
