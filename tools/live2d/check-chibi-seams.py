@@ -164,7 +164,7 @@ def main():
     if args.out is None:
         parser.error("--out is required unless --self-check is used")
     args.out.mkdir(parents=True, exist_ok=True)
-    server = ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory=str(ROOT)))
+    server = ThreadingHTTPServer(("localhost", 0), partial(SimpleHTTPRequestHandler, directory=str(ROOT)))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     errors, results = [], {}
     try:
@@ -175,7 +175,7 @@ def main():
             page.on("pageerror", lambda error: errors.append(str(error)))
             for zoom, group in ((3, "head"), (1, "arms")):
                 page.goto(
-                    f"http://127.0.0.1:{server.server_port}/widget/dev/live2d-stage.html?model=chibi&freeze=1&zoom={zoom}",
+                    f"http://localhost:{server.server_port}/widget/dev/live2d-stage.html?model=chibi&freeze=1&zoom={zoom}",
                     wait_until="load",
                 )
                 page.wait_for_function("document.title === 'ready'", timeout=60000)
