@@ -376,16 +376,16 @@
       "Name": "Clothing"
     },
     {
-      "Id": "04_arm_r",
+      "Id": "04_clothing",
+      "Name": "Clothing"
+    },
+    {
+      "Id": "05_arm_r",
       "Name": "Arm R"
     },
     {
-      "Id": "05_arm_l",
+      "Id": "06_arm_l",
       "Name": "Arm L"
-    },
-    {
-      "Id": "06_clothing",
-      "Name": "Clothing"
     },
     {
       "Id": "07_neck",

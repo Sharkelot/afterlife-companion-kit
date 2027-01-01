@@ -132,6 +132,10 @@ split() {
 
 parts() {
   L=$WORK/characters/$CH/layers/full
+  if [ "$POSE" = chibi ]; then
+    psd=$(ls -t "$L"/*-seethrough.psd | head -1)
+    k layers import $CH "$psd"
+  fi
   if [ "$POSE" = chibi ] && [ "$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["frame"][0])' "$L/layers.json")" = 2560 ]; then
     echo "chibi head pass already applied at 2560x2560"
   else
@@ -140,7 +144,6 @@ parts() {
     k layers head $CH "$psd" "$L/head-crop.json"
     k layers under $CH neck face
   fi
-  if [ "$POSE" = chibi ]; then python3 "$REPO/tools/live2d/gen-chibi-headwear.py" "$REPO" "$WORK"; fi
   k parts closed-eyes $CH
   k parts mouth $CH --size "$MOUTH_SIZE"
   if [ "$POSE" = cowboy ]; then   # See-through's mouth layer held most of her face: trim it to the mouth, then refit
@@ -149,6 +152,7 @@ parts() {
   fi
   k parts mouth-oh $CH --size "$MOUTH_SIZE"
   k parts mouth-pout $CH
+  if [ "$POSE" = chibi ]; then "$SRC/see-through/venv/bin/python" "$REPO/tools/live2d/gen-chibi-headwear.py" "$REPO" "$WORK"; fi
 }
 
 build() {

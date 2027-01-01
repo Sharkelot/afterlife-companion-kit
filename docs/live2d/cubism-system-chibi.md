@@ -85,6 +85,23 @@ The C4 reviewer ROIs and thresholds were reused. Pixel counts below come from th
 
 The head-feature travel reduction is the chibi `turn_parts()` patch setting slide and vertical offsets to zero while retaining scale travel. It did not resolve the visible fringe/goggle seams. The headwear generator restores the white tooth arc and clipped pink underlayer; the fin is split into its own drawable. Build output retained “2 arms that bend, 2 legs that bend” and `ParamHandL/R`. Both final browser sweeps (normal and `--zoom 3`) checked 56 parameter ranges with zero console errors.
 
+#### C5 round 2 final check
+
+The round-2 rebuild imports the saved body PSD before regenerating the CPU head layers, so the result is repeatable without rerunning the GPU split. It keeps the kit's original left/right semantic mapping and retains `ParamHairSide5` plus `ParamHandL/R`.
+
+| Check | C5 round 1 | C5 round 2 | Result |
+|---|---:|---:|---|
+| Teeth ROI near-white pixels, rest / AngleX −30 / +30 | 3,512 / 3,458 / 3,458 | 3,478 / 3,433 / 3,433 | Pass (≥1,000) |
+| Pink left/right ROI, rest | 913 / 1,310 | 1,721 / 1,320 | Pass (≥1,000 each) |
+| Pink left/right ROI, AngleX −30 | 913 / 1,281 | 1,710 / 1,280 | Pass |
+| Pink left/right ROI, AngleX +30 | 913 / 1,281 | 1,760 / 1,313 | Pass |
+| Head seams, AngleX/Y/Z min/mid/max at zoom 3 | Visible seams | Detached outer pink/dark strokes and edge doubles remain on the contact sheet | Fail; see frame metrics in `.agentctl/chibi-c5r2.final.md` |
+| Sleeve roots/cuffs, ArmLA/LB/RA/RB min/mid/max | LB max gap | No visible shoulder gap; sleeves/cuffs remain attached | Visual pass; numeric hull proxy overcounts intentional background |
+| Fin lag ROI changed pixels | 2,222 | 736 | Pass (≥100) |
+| A-mouth ROI changed pixels | 631 | 603 | Pass (≥307 baseline) |
+
+The seam checker emits the largest background-colored component inside a convex hull and the largest changed light strip for each frame. The hull spans expected empty regions, so its background area is an upper-bound proxy, not a literal gap size; the screenshots remain necessary for the pass/fail judgment. The full normal and zoom-3 sweeps reported zero browser console errors. Round 2 is not fully accepted because the head seam criterion still fails.
+
 - Final 2560×2560 layer order has **21 layers**: `legwear`, `footwear`, `bottomwear`, `handwear`, `topwear`, `neck`, `ears`, `headwear`, `face`, `mouth_close`, `mouth_pout`, `mouth_open`, `mouth_oh`, `nose`, `eyewhite`, `eyebrow`, `irides`, `eyelash`, `eye_close`, `front hair`, `headwear_front`. The body split had 16 PSD layers and the head PSD had no headwear. The reproducible chibi helper recovers the teal hood shell/fin and hood eyes from source color regions, and the teeth/goggle band as a second layer above `front hair`; their pixels are removed from face/fringe. The head-scale rest render was compared with the source cutout: hood eyes, tooth arch, and cyan goggle frame are visible. `handwear` contains both full sleeves, arms, cuffs and hands; `topwear` retains the empty pocket.
 - Kit output: **37 parts, 58 parameters, 17 physics settings**; body line: **“2 arms that bend, 2 legs that bend”**. Head calibration: **−9.4°** about the chin and **+0.0237** vertical movement. Both `ParamArmLA/RA` and `ParamArmLB/RB` move; `ParamHandL/R` are present and move. Sweep px: `ParamArmLA` **17,675/36,584**, `ParamArmLB` **17,881/16,852**, `ParamHandL` **8,926/8,763**, `ParamHandR` **1,999/1,875** at min/max. `ParamBodyAngleX` changes **182,097/180,701** pixels.
 - `sweep.py` checked **53 ranges** and **16 expressions**, with **zero console errors** in either run. `ParamMouthO` has no isolated change with the mouth closed, but when `ParamMouthOpenY=1`, toggling O changed **254 px**. No non-physics range is inert in context. The zero-at-both-ends independent checks are physics-overwritten outputs: `ParamBustY`, `ParamCloth0/1`, `ParamHairFront`, `ParamSkirtL/R/T1`, and `ParamAcc0/1/3/4/6`; the chibi model's physics output IDs are `ParamAcc0`–`ParamAcc7`, `ParamBustY`, `ParamCloth0/1`, `ParamHairFront`, `ParamHairFrontV`, `ParamSkirtC/L/R/T1`. The hood follows `D_HEAD`; the fin has no independent mesh or sway output.

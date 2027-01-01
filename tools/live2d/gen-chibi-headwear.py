@@ -62,7 +62,7 @@ ImageDraw.Draw(rim_region).polygon(
 )
 pink_sides = Image.new("L", source.size)
 ImageDraw.Draw(pink_sides).polygon(
-    [(150, 335), (245, 320), (300, 390), (315, 485), (280, 555), (190, 545), (150, 475)], fill=255
+    [(144, 332), (251, 316), (306, 390), (321, 485), (286, 555), (184, 550), (144, 475)], fill=255
 )
 ImageDraw.Draw(pink_sides).polygon(
     [(515, 320), (615, 330), (655, 410), (640, 500), (585, 555), (520, 520), (500, 420)], fill=255
@@ -104,6 +104,7 @@ rim = np.asarray(rim_region) > 0
 fin = np.asarray(fin_region) > 0
 opening = np.asarray(opening_region) > 0
 pink_sides = np.asarray(pink_sides) > 0
+xx = np.indices(alpha.shape)[1]
 eyes = np.asarray(eyes_region) > 0
 # Teal/cyan shell pixels retain the fin and hood silhouette; hood-eye islands are added by region.
 teal = (g > r * 1.35) & (b > r * 1.45) & (g > 65) & (b > 75)
@@ -116,17 +117,20 @@ sat = mx - mn
 teeth = (mx > 170) & (sat < 90)
 cyan = (g > r * 1.25) & (b > r * 1.3) & (g > 75) & (b > 85)
 pink = (r > g * 1.18) & (b > g * 1.12) & (r > 80)
+dark_blue = (b > r * 1.25) & (b > g * 1.05) & (b > 25) & (g < 120)
 yy = np.indices(alpha.shape)[0]
 tooth_holes = rim & teeth & (yy < 285)
 rgba[..., 3] = np.where(tooth_holes, 255, rgba[..., 3]).astype(np.uint8)
 alpha = rgba[..., 3] > 32
-front_mask = alpha & rim & ((teeth & (yy < 285)) | cyan | pink)
+front_mask = alpha & rim & ((teeth & (yy < 285)) | cyan | pink | dark_blue)
 underlayer_mask = alpha & (opening | pink_sides) & (r > 110) & (r > 1.4 * g) & (b > 1.1 * g)
+left_pink_fill = alpha & pink_sides & (xx < 400) & (r > 80) & (r > 1.15 * g) & (b > 0.95 * g)
+underlayer_mask |= left_pink_fill
 
 
-def frame_layer(mask):
-    layer = rgba.copy()
-    layer[..., 3] = np.where(mask, rgba[..., 3], 0).astype(np.uint8)
+def frame_layer(mask, pixels=rgba):
+    layer = pixels.copy()
+    layer[..., 3] = np.where(mask, pixels[..., 3], 0).astype(np.uint8)
     drawn_width = round(source.width * height / source.height)
     drawn_x = (width - drawn_width) // 2
     out = Image.new("RGBA", (width, height))
@@ -145,26 +149,12 @@ for name, mask in (
     ("hair_side", underlayer_mask),
     ("headwear_front", front_mask),
 ):
-    frame_layer(mask).save(parts / f"{name}.png", optimize=True)
+    pixels = rgba.copy()
+    if name == "hair_side":
+        pixels[left_pink_fill, :3] = (220, 70, 130)
+    frame_layer(mask, pixels).save(parts / f"{name}.png", optimize=True)
 
-# The moving sleeve uncovers its shoulder at the maximum elbow bend; keep its source pixels under
-# the static torso only at the sleeve roots, where the overlap hides them at rest.
-hand_path, top_path = parts / "handwear.png", parts / "topwear.png"
-if hand_path.exists() and top_path.exists():
-    hand = Image.open(hand_path).convert("RGBA")
-    top = Image.open(top_path).convert("RGBA")
-    bounds = hand.getchannel("A").getbbox()
-    if bounds:
-        x0, y0, x1, y1 = bounds
-        root_alpha = np.zeros((hand.height, hand.width), dtype=np.uint8)
-        edge = y0 + round((y1 - y0) * 0.16)
-        root_alpha[y0:edge, x0:x1] = np.asarray(hand.getchannel("A"))[y0:edge, x0:x1]
-        underfill = hand.copy()
-        underfill.putalpha(Image.fromarray(root_alpha, "L"))
-        top.alpha_composite(underfill)
-        top.save(top_path, optimize=True)
-
-# Do not leave a duplicate fringe or face feature underneath the reconstructed front band.
+# The reconstructed band owns these pixels; remove duplicate fringe/face edges beneath it.
 cutout = frame_layer(front_mask).getchannel("A")
 cut = np.asarray(cutout)
 for name in ("front hair", "face"):
@@ -184,12 +174,29 @@ order.insert(head_index + 1, "hood fin")
 hair_index = order.index("front hair") + 1
 order.insert(hair_index, "hair_side")
 order.insert(hair_index + 1, "headwear_front")
+# The torso is under the articulated sleeves, which cover the hidden shoulder fill at rest.
+order.remove("topwear")
+order.insert(order.index("handwear"), "topwear")
 info["order"] = order
 (parts / "back hair.png").unlink(missing_ok=True)
 info.setdefault("changes", []).append(
     "2026-12-31: rebuilt hood shell/fin/teeth/goggles and pink side-hair underlayer from source masks"
 )
 info_path.write_text(json.dumps(info, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+hand_path, top_path = parts / "handwear.png", parts / "topwear.png"
+hand, top = Image.open(hand_path).convert("RGBA"), Image.open(top_path).convert("RGBA")
+bounds = hand.getchannel("A").getbbox()
+if bounds:
+    x0, y0, x1, y1 = bounds
+    root_alpha = np.zeros((hand.height, hand.width), dtype=np.uint8)
+    edge = y0 + round((y1 - y0) * 0.16)
+    root_alpha[y0:edge, x0:x1] = np.asarray(hand.getchannel("A"))[y0:edge, x0:x1]
+    underfill = hand.copy()
+    underfill.putalpha(Image.fromarray(root_alpha))
+    top.alpha_composite(underfill)
+    top.save(top_path, optimize=True)
+
 print(
     f"tamsin-chibi: source masks recovered (shell={int(shell_mask.sum())}, fin={int(fin_mask.sum())}, "
     f"front={int(front_mask.sum())}, pink={int(underlayer_mask.sum())})",
