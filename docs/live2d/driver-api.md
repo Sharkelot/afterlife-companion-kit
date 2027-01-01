@@ -33,17 +33,17 @@ All supported parameters have default 0 except `ParamEyeLOpen` and `ParamEyeROpe
 | `ParamBodyAngleY` | [-10, 10] | Body vertical/bob deformation. |
 | `ParamBodyAngleZ` | [-10, 10] | Body lean, with dependent hair, skirt, and accessory physics. |
 | `ParamBreath` | [0, 1] | Body breathing; hair may also use it. |
-| `ParamEyeLOpen` | [0, 1] | Character-left (viewer-right) eye white, iris window, and lid. |
-| `ParamEyeROpen` | [0, 1] | Character-right (viewer-left) eye white, iris window, and lid. |
-| `ParamEyeLSmile` | [0, 1] | Character-left eye smile/lid shape. |
-| `ParamEyeRSmile` | [0, 1] | Character-right eye smile/lid shape. |
+| `ParamEyeLOpen` | [0, 1] | Viewer-left eye white, iris window, and lid. |
+| `ParamEyeROpen` | [0, 1] | Viewer-right eye white, iris window, and lid. |
+| `ParamEyeLSmile` | [0, 1] | Viewer-left eye smile/lid shape. |
+| `ParamEyeRSmile` | [0, 1] | Viewer-right eye smile/lid shape. |
 | `ParamEyeBallX` | [-1, 1] | Both irises, horizontal gaze. |
 | `ParamEyeBallY` | [-1, 1] | Both irises, vertical gaze. |
 | `ParamEyeBallForm` | [-1, 1] | Iris size/form. |
-| `ParamBrowLY` | [-1, 1] | Character-left (viewer-right) brow height. |
-| `ParamBrowRY` | [-1, 1] | Character-right (viewer-left) brow height. |
-| `ParamBrowLForm` | [-1, 1] | Character-left brow form. |
-| `ParamBrowRForm` | [-1, 1] | Character-right brow form. |
+| `ParamBrowLY` | [-1, 1] | Viewer-left brow height. |
+| `ParamBrowRY` | [-1, 1] | Viewer-right brow height. |
+| `ParamBrowLForm` | [-1, 1] | Viewer-left brow form. |
+| `ParamBrowRForm` | [-1, 1] | Viewer-right brow form. |
 | `ParamCheek` | [0, 1] | Blush/tear sparse overlays. |
 | `ParamCheekPuff` | [0, 1] | Cheek shape. |
 | `ParamMouthForm` | [-1, 1] | Mouth smile/frown form. |
@@ -54,12 +54,12 @@ All supported parameters have default 0 except `ParamEyeLOpen` and `ParamEyeROpe
 | `ParamArmLB` | [-10, 10] | Character-left elbow/forearm bend. |
 | `ParamArmRA` | [-10, 10] | Character-right shoulder/upper-arm swing. |
 | `ParamArmRB` | [-10, 10] | Character-right elbow/forearm bend. |
-| `ParamLegLB` | [-10, 10] | Character-left knee bend (kit knee, leg comes in front). |
-| `ParamLegRB` | [-10, 10] | Character-right knee bend. |
-| `ParamLegLX` | [-10, 10] | Character-left hip slide; legs, socks and shoes follow, shorts hip-follow. |
-| `ParamLegRX` | [-10, 10] | Character-right hip slide. |
-| `ParamLegLA` | [-10, 10] | Character-left whole-leg swing about the hip. |
-| `ParamLegRA` | [-10, 10] | Character-right whole-leg swing about the hip. |
+| `ParamLegLB` | [-10, 10] | Viewer-left knee bend (kit knee, leg comes in front). |
+| `ParamLegRB` | [-10, 10] | Viewer-right knee bend. |
+| `ParamLegLX` | [-10, 10] | Viewer-left hip slide; legs, socks and shoes follow, shorts hip-follow. |
+| `ParamLegRX` | [-10, 10] | Viewer-right hip slide. |
+| `ParamLegLA` | [-10, 10] | Viewer-left whole-leg swing about the hip. |
+| `ParamLegRA` | [-10, 10] | Viewer-right whole-leg swing about the hip. |
 | `ParamHandL` | [-10, 10] | Character-left wrist bend: hand and cuff edge turn about the wrist (kit patch `tools/live2d/patches/`). |
 | `ParamHandR` | [-10, 10] | Character-right wrist bend. |
 | `ParamBustY` | [-1, 1] | Chest bounce physics output. |
