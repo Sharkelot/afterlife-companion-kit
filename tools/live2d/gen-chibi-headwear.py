@@ -111,7 +111,15 @@ xx = np.indices(alpha.shape)[1]
 eyes = np.asarray(eyes_region) > 0
 # Teal/cyan shell pixels retain the fin and hood silhouette; hood-eye islands are added by region.
 teal = (g > r * 1.35) & (b > r * 1.45) & (g > 65) & (b > 75)
-shell_mask = alpha & ((shell & teal) | eyes)
+# The left flap and its narrow inner rim are shaded too dark for the broad shell threshold. Keep the
+# relaxed test inside those drawn teal regions so it cannot collect the nearby pink lock or dark outline.
+dark_teal = (g > r * 1.10) & (b > r * 1.20) & (g > 35) & (b > 45)
+left_patch = Image.new("L", source.size)
+ImageDraw.Draw(left_patch).polygon([(110, 470), (120, 355), (170, 310), (218, 350), (220, 485), (165, 510)], fill=255)
+rim_patch = Image.new("L", source.size)
+ImageDraw.Draw(rim_patch).polygon([(165, 300), (235, 285), (270, 350), (248, 455), (205, 480), (190, 385)], fill=255)
+dark_regions = (np.asarray(left_patch) > 0) | (np.asarray(rim_patch) > 0)
+shell_mask = alpha & ((shell & teal) | (dark_regions & dark_teal) | eyes)
 fin_mask = shell_mask & fin
 shell_mask &= ~fin
 # The front band is color-defined inside its source region: teeth, pink/cyan trim and dark-blue edging.
@@ -122,15 +130,19 @@ cyan = (g > r * 1.25) & (b > r * 1.3) & (g > 75) & (b > 85)
 pink = (r > g * 1.18) & (b > g * 1.12) & (r > 80)
 dark_blue = (b > r * 1.25) & (b > g * 1.05) & (b > 25) & (g < 120)
 yy = np.indices(alpha.shape)[0]
-tooth_holes = rim & teeth & (yy < 285)
-rgba[..., 3] = np.where(tooth_holes, 255, rgba[..., 3]).astype(np.uint8)
+# Keep the shaded, anti-aliased tips opaque too; they are still teeth, not a see-through green notch.
+tooth_holes = rim & (mx > 120) & (sat < 110) & (yy < 285)
+tooth_backing = rim & opening & (yy < 285) & (rgba[..., 3] <= 32)
+_, (dy, dx) = ndimage.distance_transform_edt(~(alpha & dark_blue), return_indices=True)
+rgba[tooth_backing, :3] = rgba[dy[tooth_backing], dx[tooth_backing], :3]
+rgba[..., 3] = np.where(tooth_holes | tooth_backing, 255, rgba[..., 3]).astype(np.uint8)
 alpha = rgba[..., 3] > 32
 # Dark-blue edging counts only beside the band's teeth/cyan/pink; dark fringe hair below it is hair, not band.
 band_core = alpha & rim & ((teeth & (yy < 285)) | cyan | pink)
 band_cyan = alpha & rim & cyan
 band_bottom = np.where(band_cyan.any(axis=0), band_cyan.shape[0] - 1 - np.argmax(band_cyan[::-1], axis=0), -1)
 edging = dark_blue & (ndimage.binary_dilation(band_core, iterations=6) | (yy <= band_bottom[None, :]))
-front_mask = band_core | (alpha & rim & edging)
+front_mask = band_core | (alpha & rim & edging) | tooth_backing
 # Only the band itself (its one big piece): stray islands would be cut from the face/fringe and lost as holes.
 labels, count = ndimage.label(front_mask, structure=np.ones((3, 3)))
 if count:
@@ -236,6 +248,7 @@ order.insert(order.index("front hair") + 1, "headwear_front")
 # The torso is under the articulated sleeves, which cover the hidden shoulder fill at rest.
 order.remove("topwear")
 order.insert(order.index("handwear"), "topwear")
+order.insert(order.index("handwear"), "elbow fill")
 info["order"] = order
 (parts / "back hair.png").unlink(missing_ok=True)
 info.setdefault("changes", []).append(
@@ -245,6 +258,14 @@ info_path.write_text(json.dumps(info, indent=2, ensure_ascii=False) + "\n", enco
 
 hand_path, top_path = parts / "handwear.png", parts / "topwear.png"
 hand, top = Image.open(hand_path).convert("RGBA"), Image.open(top_path).convert("RGBA")
+# This separate piece is drawn underneath both sleeve halves and is weighted to the upper arm.
+elbow_region = Image.new("L", source.size)
+ImageDraw.Draw(elbow_region).polygon([(650, 767), (665, 771), (669, 779), (661, 786), (649, 778)], fill=255)
+elbow_mask = np.asarray(elbow_region) > 0
+elbow_pixels = np.zeros_like(rgba)
+elbow_pixels[..., :3] = rgba[760, 650, :3]
+elbow_pixels[..., 3] = 255
+frame_layer(elbow_mask, elbow_pixels).save(parts / "elbow fill.png", optimize=True)
 bounds = hand.getchannel("A").getbbox()
 if bounds:
     x0, y0, x1, y1 = bounds

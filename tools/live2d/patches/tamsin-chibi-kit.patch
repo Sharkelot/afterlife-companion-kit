@@ -1,17 +1,18 @@
 diff --git a/scripts/rig.py b/scripts/rig.py
-index 1bccfed..faab850 100644
+index 1bccfed..133388a 100644
 --- a/scripts/rig.py
 +++ b/scripts/rig.py
-@@ -84,6 +84,8 @@ ROLES = {
+@@ -84,6 +84,9 @@ ROLES = {
      "mouth_pout": SemanticRole.mouth,       # her pout mouth (see pout)
  }
  ROLES.update({layer: SemanticRole.accessory for layer in fx_marks.LAYERS})  # her expression marks (see marks)
 +ROLES["hood fin"] = SemanticRole.hair_side
 +ROLES["hair_side"] = SemanticRole.hair_side
++ROLES["elbow fill"] = SemanticRole.arm_l
  # Opening her mouth, as her eyes shut (see SQUINT): her closed line stays solid while her drawn open
  # mouth starts as a slit hanging from its top edge, and the two swap over the first tenth of the
  # way; from there the open mouth is solid and grows down to its full height, its top edge (her upper
-@@ -385,6 +387,7 @@ STRAIGHT = 0.5  # degrees: a head this near upright is left as drawn
+@@ -385,6 +388,7 @@ STRAIGHT = 0.5  # degrees: a head this near upright is left as drawn
  ARM_OUT, ARM_IN = 35.0, 10.0  # degrees at the shoulder at a full ParamArm?A, away from her and in
  ELBOW_OUT, ELBOW_IN = 70.0, 80.0  # degrees at the elbow at a full ParamArm?B, away from her and in
  ELBOW_BAND = 0.07  # the bend spreads this far each side of the elbow, in arm lengths
@@ -19,22 +20,22 @@ index 1bccfed..faab850 100644
  SWING_KEYS = (-10, -5, 0, 2.5, 5, 7.5, 10)
  BEND_KEYS = (-10, -8, -6, -4, -2, -0.5, 0, 2, 4, 6, 8, 10)
  ARM_ROLES = {"L": (SemanticRole.arm_l, SemanticRole.hand_l), "R": (SemanticRole.arm_r, SemanticRole.hand_r)}
-@@ -900,6 +903,8 @@ def turn_parts(rig, fig, reach):
+@@ -900,6 +904,8 @@ def turn_parts(rig, fig, reach):
          elif kind in ("face", "hair"):
              centre, side = middle, 0
          slide, less, toward, away, up, down = TURNS[kind]
 +        if os.environ.get("TAMSIN_CHIBI_HEAD_DAMP") == "1":
 +            slide, less, up, down = 0.0, 0.0, 0.0, 0.0
          iris = role.value.startswith("pupil") and reach
- 
+
          def turn(a, x, y, centre=centre, side=side, slide=slide, less=less, toward=toward, away=away, iris=iris):
-@@ -935,34 +940,44 @@ def body_move(fig, param_id, a, x, y):
- 
- 
+@@ -935,34 +941,45 @@ def body_move(fig, param_id, a, x, y):
+
+
  class Arm:
 -    """One arm as a chain: shoulder, elbow, and how much of the elbow's bend each point takes."""
 +    """One arm as a chain: shoulder, elbow and wrist bends fade across their joints."""
- 
+
      def __init__(self, rig, fig, letter):
 -        self.swing, self.bend = by_id(rig, f"ParamArm{letter}A"), by_id(rig, f"ParamArm{letter}B")
 +        self.swing, self.bend, self.hand = (by_id(rig, f"ParamArm{letter}A"), by_id(rig, f"ParamArm{letter}B"),
@@ -51,7 +52,9 @@ index 1bccfed..faab850 100644
 +        ax, ay = self.wrist[0] - self.shoulder[0], self.wrist[1] - self.shoulder[1]
          along = lambda p: ((p[0] - self.shoulder[0]) * ax + (p[1] - self.shoulder[1]) * ay) / (ax * ax + ay * ay)
          at = along(self.elbow)
-         self.weights = {p.id: [ease(at - ELBOW_BAND, at + ELBOW_BAND, along(v)) for v in m.vertices]
+-        self.weights = {p.id: [ease(at - ELBOW_BAND, at + ELBOW_BAND, along(v)) for v in m.vertices]
++        self.weights = {p.id: ([0.0] * len(m.vertices) if "elbow_fill" in p.id else
++                               [ease(at - ELBOW_BAND, at + ELBOW_BAND, along(v)) for v in m.vertices])
                          for p, m in self.parts}
 +        hand_role = getattr(SemanticRole, f"hand_{letter.lower()}")
 +        self.wrist_weights = {p.id: ([1.0] * len(m.vertices) if p.semantic_role is hand_role else
@@ -61,7 +64,7 @@ index 1bccfed..faab850 100644
          set_keys(rig, self.swing.id, SWING_KEYS)
          set_keys(rig, self.bend.id, BEND_KEYS)
 +        set_keys(rig, self.hand.id, BEND_KEYS)
- 
+
      def angles(self, values):
          a, b = share(self.swing, values[self.swing.id]), share(self.bend, values[self.bend.id])
 +        c = share(self.hand, values[self.hand.id])
@@ -69,7 +72,7 @@ index 1bccfed..faab850 100644
 -                math.radians(self.side * b * (ELBOW_OUT if b > 0 else ELBOW_IN)))
 +                math.radians(self.side * b * (ELBOW_OUT if b > 0 else ELBOW_IN)),
 +                math.radians(self.side * c * WRIST_BEND))
- 
+
      def pose(self, part, mesh, values):
 -        at_shoulder, at_elbow = self.angles(values)
 -        return [turned(turned(v, self.elbow, at_elbow * w), self.shoulder, at_shoulder)
@@ -79,11 +82,30 @@ index 1bccfed..faab850 100644
 +        return [turned(turned(turned(v, self.elbow, at_elbow * w), self.shoulder, at_shoulder),
 +                       wrist, at_wrist * hand_weight)
 +                for v, w, hand_weight in zip(mesh.vertices, self.weights[part.id], self.wrist_weights[part.id])]
- 
+
      def in_front(self, part, values):
          """Whether her forearm is in front of her clothes."""
-@@ -980,10 +995,15 @@ class Leg:
- 
+@@ -970,6 +987,18 @@ class Arm:
+
+     def pieces(self, mesh):
+         """The mesh's triangles above the elbow, and from the elbow down."""
++        if os.environ.get("TAMSIN_CHIBI_ELBOW_OVERLAP") == "1":
++            ax, ay = self.wrist[0] - self.shoulder[0], self.wrist[1] - self.shoulder[1]
++            length2 = ax * ax + ay * ay
++            along = lambda points: (((sum(p[0] for p in points) / len(points) - self.shoulder[0]) * ax
++                                     + (sum(p[1] for p in points) / len(points) - self.shoulder[1]) * ay)
++                                    / length2)
++            at = along([self.elbow])
++            band = 0.025
++            values = [along([mesh.vertices[i] for i in t]) for t in mesh.triangles]
++            upper = [tuple(t) for t, value in zip(mesh.triangles, values, strict=True) if value < at + band]
++            lower = [tuple(t) for t, value in zip(mesh.triangles, values, strict=True) if value >= at - band]
++            return upper, lower
+         lower = [self.below_elbow([mesh.vertices[i] for i in t]) for t in mesh.triangles]
+         return ([tuple(t) for t, low in zip(mesh.triangles, lower) if not low],
+                 [tuple(t) for t, low in zip(mesh.triangles, lower) if low])
+@@ -980,10 +1009,15 @@ class Leg:
+
      def __init__(self, rig, fig, letter):
          self.bend = by_id(rig, f"ParamLeg{letter}B")
 +        self.slide = by_id(rig, f"ParamLeg{letter}X")
@@ -98,7 +120,7 @@ index 1bccfed..faab850 100644
          x0, _, x1, _ = box([v for _, m in self.parts for v in m.vertices])
          self.side = 1 if (x0 + x1) / 2 >= fig.middle else -1
          self.sway = by_id(rig, "ParamBodyAngleX")
-@@ -996,6 +1016,7 @@ class Leg:
+@@ -996,6 +1030,7 @@ class Leg:
          for part, mesh in self.parts:
              write_moves(rig, self.bend.id, part, mesh,
                          lambda a, x, y: (-self.side * a * (KNEE_IN if a > 0 else KNEE_OUT) * knee(y), 0.0))
@@ -106,8 +128,8 @@ index 1bccfed..faab850 100644
              if self.sway:  # on top of the body's own sway, which every part gets from its warp deformer
                  write_moves(rig, self.sway.id, part, mesh,
                              lambda a, x, y: (-self.side * abs(a) * SWAY_KNEE * KNEE_IN * knee(y) * (self.side * a < 0), 0.0))
-@@ -1102,7 +1123,11 @@ def patches_follow(rig, fig):
- 
+@@ -1102,7 +1137,11 @@ def patches_follow(rig, fig):
+
  def pose_rig(rig, fig):
      """Rewrite how she moves in the rig. Returns what the .moc3 writer needs besides the rig."""
 -    clear_moves(rig, lambda pid: pid in BODY or pid.startswith(("ParamArm", "ParamLeg")), fig.drawn)
@@ -119,7 +141,7 @@ index 1bccfed..faab850 100644
      clear_moves(rig, lambda pid: pid.startswith("ParamCloth"),
                  [(p, m) for p, m in fig.drawn if LAYER_OF.get(p.id) in STILL])
      reach, masks = look(rig, fig)
-@@ -1212,7 +1237,7 @@ def rig_to_moc3(rig, *, atlas_uv=None, log=print):
+@@ -1212,7 +1251,7 @@ def rig_to_moc3(rig, *, atlas_uv=None, log=print):
          limb = limb_of.get(part.id)
          arm = limb if isinstance(limb, Arm) else None
          mine = [p for p in rig.parameters
@@ -138,7 +160,7 @@ index 6976df3..b6df4ce 100644
      gy1 = max(y for _, m in group for _, y in m.vertices)
 -    gap = max((gy0 - eye_top) if eye_top is not None else (gy1 - gy0), 1e-6)
 +    gap = max((gy0 - eye_top) if eye_top is not None else 0.0, gy1 - gy0, 1e-6)
- 
+
      def at(sign: float) -> dict[str, list[Vec2]]:
          dy = sign * gap * (_BROW_UP if sign > 0 else _BROW_DOWN)   # generous up, eye-safe down
 @@ -1192,7 +1192,8 @@ def _brow_form(param_id: str, group: list[tuple[str, Mesh]], face_cx: float,
@@ -150,7 +172,7 @@ index 6976df3..b6df4ce 100644
 +    gap = max((gy0 - eye_top) if eye_top is not None else 0.0, gy1 - gy0, 1e-6)
      inner_sign = 1.0 if face_cx >= cx else -1.0     # +1: inner end is at larger x; -1: at smaller x
      lift = _BROW_FORM * gap
- 
+
 diff --git a/vendor/image2live2d/irr/params.py b/vendor/image2live2d/irr/params.py
 index a6930fd..388acb8 100644
 --- a/vendor/image2live2d/irr/params.py
