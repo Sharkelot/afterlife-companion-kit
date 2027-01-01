@@ -3,10 +3,11 @@
 # Inputs: characters/tamsin-rook/rig/preview.png (matted HR master, RGBA 1792x2688).
 # Tools (outside this repo, pinned): MysteryGodzilla/live2d @ 77db55c, shitagaki-lab/see-through @ df019de.
 # GPU: the two split steps need ~12 GB free. Check the shared ComfyUI queue first (see tools/live2d/README.md).
-# Usage: [POSE=cowboy|chibi] tools/live2d/build-tamsin.sh [setup|art|split|parts|build|install|all]   (default: all)
+# Usage: [POSE=cowboy|chibi|chibi-cowboy] tools/live2d/build-tamsin.sh [setup|art|split|parts|build|install|all]   (default: all)
 # POSE=full (default): head-to-boots, installed to avatars/tamsin/live2d/. POSE=cowboy: waist-up crop of the same master
 # (box 325,0,1405,1620), the master's own pixels as the 1x drawing, installed to avatars/tamsin/live2d-cowboy/.
 # POSE=chibi: full-body hands-out cutout, installed to avatars/tamsin/live2d-chibi/.
+# POSE=chibi-cowboy: waist-up crop of the finished POSE=chibi layers (no new split), installed to avatars/tamsin/live2d-chibi-cowboy/.
 set -euo pipefail
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
 SRC=${L2D_SRC:-$HOME/.cache/l2d-src}          # kit + See-through checkouts, venv, HF cache (~25 GB)
@@ -92,6 +93,34 @@ EOF
   rm -f "$WORK/characters/$CH/layers/full/.body-split-complete" "$WORK/characters/$CH/layers/full/.head-split-complete"
 }
 
+art_chibi-cowboy() {   # reuse the GO'd chibi split/parts: crop every full-frame layer at her hips, no legs or shoes
+  local from=$WORK/characters/tamsin-chibi/layers/full
+  [ -f "$from/layers.json" ] || { echo "run POSE=chibi setup/art/split/parts first: $from missing" >&2; return 1; }
+  rm -rf "$WORK/characters/$CH" && mkdir -p "$WORK/characters/$CH/layers"
+  cp -r "$WORK/characters/tamsin-chibi/full" "$WORK/characters/$CH/full" && cp -r "$from" "$WORK/characters/$CH/layers/full"
+  python3 - "$WORK/characters/$CH/layers/full" "${CHIBI_COWBOY_CUT:-1920}" <<'EOF'
+import glob, json, os, sys
+from PIL import Image
+L, cut = sys.argv[1], int(sys.argv[2])
+d = json.load(open(f"{L}/layers.json"))
+if d["frame"] != [2560, 2560]:
+    raise SystemExit(f"expected the chibi head pass at 2560x2560, got {d['frame']}")
+# the shorts' top joins the hoodie so the rig sees no legs below the cut
+top = Image.open(f"{L}/parts/bottomwear.png").convert("RGBA")
+top.alpha_composite(Image.open(f"{L}/parts/topwear.png").convert("RGBA"))
+top.save(f"{L}/parts/topwear.png")
+for n in ("legwear", "footwear", "bottomwear"):
+    os.remove(f"{L}/parts/{n}.png")
+d["order"] = [n for n in d["order"] if n not in ("legwear", "footwear", "bottomwear")]
+for f in glob.glob(f"{L}/parts/*.png"):   # @head crops keep their size; sharp.json anchors are top-left, so a bottom crop keeps them
+    im = Image.open(f)
+    if im.size == (2560, 2560):
+        im.crop((0, 0, 2560, cut)).save(f)
+d["frame"] = [2560, cut]
+json.dump(d, open(f"{L}/layers.json", "w"), indent=1)
+EOF
+}
+
 gpu_free() {   # empty ComfyUI gap, async unload, then 9 GiB free after settle
   local queue free
   while :; do
@@ -114,6 +143,7 @@ gpu_free() {   # empty ComfyUI gap, async unload, then 9 GiB free after settle
 }
 
 split() {
+  if [ "$POSE" = chibi-cowboy ]; then echo "chibi-cowboy reuses the chibi split"; return; fi
   L=$WORK/characters/$CH/layers/full; mkdir -p "$L"
   if [ ! -f "$L/.body-split-complete" ]; then
     gpu_free; PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True k split $CH body
@@ -131,6 +161,7 @@ split() {
 }
 
 parts() {
+  if [ "$POSE" = chibi-cowboy ]; then echo "chibi-cowboy reuses the chibi parts"; return; fi
   L=$WORK/characters/$CH/layers/full
   if [ "$POSE" = chibi ]; then
     psd=$(ls -t "$L"/*-seethrough.psd | head -1)
@@ -157,7 +188,7 @@ parts() {
 
 build() {
   apply_kit_patches
-  if [ "$POSE" = chibi ]; then TAMSIN_CHIBI_HEAD_DAMP=1 k build "$CH"; else k build "$CH"; fi
+  if [ "$POSE" = chibi ] || [ "$POSE" = chibi-cowboy ]; then TAMSIN_CHIBI_HEAD_DAMP=1 k build "$CH"; else k build "$CH"; fi
 }
 
 install() {

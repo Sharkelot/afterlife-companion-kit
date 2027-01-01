@@ -14,7 +14,7 @@
   <script src="../live2d-driver.js"></script>
   <script src="../live2d.js"></script>
   <script>
-    const q = new URLSearchParams(location.search), zoom = Number(q.get('zoom') || 1), aliases = { chibi: '../avatars/tamsin/live2d-chibi/model.model3.json', cowboy: '../avatars/tamsin/live2d-cowboy/model.model3.json', full: '../avatars/tamsin/live2d/model.model3.json' };
+    const q = new URLSearchParams(location.search), zoom = Number(q.get('zoom') || 1), aliases = { chibi: '../avatars/tamsin/live2d-chibi/model.model3.json', 'chibi-cowboy': '../avatars/tamsin/live2d-chibi-cowboy/model.model3.json', cowboy: '../avatars/tamsin/live2d-cowboy/model.model3.json', full: '../avatars/tamsin/live2d/model.model3.json' };
     window.stage = AfterlifeLive2DLoader.create(document.getElementById('box'), {
       model: aliases[q.get('model')] || q.get('model') || aliases.cowboy,
       motion: q.get('freeze') === '1' ? 'rest' : undefined,
