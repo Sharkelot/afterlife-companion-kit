@@ -21,6 +21,10 @@ tools/live2d/build-tamsin.sh install   # copies the bundle into the widget
 
 `POSE=cowboy` before any step builds the waist-up framing (kit character `tamsin-cowboy`, installed to `avatars/tamsin/live2d-cowboy/`, the widget default). `trim-mouth.py` is run by its `parts` step: it trims See-through's oversized mouth layer to the mouth.
 
+`POSE=chibi` builds the full-body hands-out cutout from `characters/tamsin-rook/chibi/hands-out-cutout.png` (832×1248 RGBA), as kit character `tamsin-chibi`, installed to `avatars/tamsin/live2d-chibi/`. `art` keeps the RGBA cutout and stages light-grey `base.png`, `base-2x.png`, and `out/upscale/tamsin-chibi-full-4x.png` analysis drawings. The owner alpha is cleaned by `tools/live2d/fix-chibi-alpha.py`; the build does not re-key it or make a grey redraw. The chibi path does not apply cowboy's crop-specific mouth trim. Set `MOUTH_SIZE` to adjust generated open/O mouth size after checking the split (default `1`).
+
+The script talks to the local ComfyUI on port 8188 by default; set `COMFY_URL` to override it.
+
 `L2D_SRC` (default `~/.cache/l2d-src`) and `L2D_WORK` (default `~/.cache/l2d-work`) move the external checkouts and the work project.
 
 GPU etiquette: the RTX 4060 Ti is shared with ComfyUI and guide-tts. `split` refuses to start while ComfyUI is running a job. An

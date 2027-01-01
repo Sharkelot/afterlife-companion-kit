@@ -71,7 +71,8 @@ def main() -> None:
         "dimensions_px": [WIDTH, HEIGHT],
         "non_white_rule": "pixel is non-white when any RGB channel is <245",
         "vertical_thirds_y_ranges": [[0, 416], [416, 832], [832, 1248]],
-        "pairwise_diff": "mean absolute RGB channel difference, 0..255, whole image and y bands [0,500), [500,900), [900,1248)",
+        "pairwise_diff": ("mean absolute RGB channel difference, 0..255, "
+                          "whole image and y bands [0,500), [500,900), [900,1248)"),
         "png_count": len(records),
         "files": records,
     }, indent=2) + "\n", encoding="utf-8")

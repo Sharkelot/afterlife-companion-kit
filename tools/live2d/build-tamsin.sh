@@ -3,15 +3,16 @@
 # Inputs: characters/tamsin-rook/rig/preview.png (matted HR master, RGBA 1792x2688).
 # Tools (outside this repo, pinned): MysteryGodzilla/live2d @ 77db55c, shitagaki-lab/see-through @ df019de.
 # GPU: the two split steps need ~12 GB free. Check the shared ComfyUI queue first (see tools/live2d/README.md).
-# Usage: [POSE=cowboy] tools/live2d/build-tamsin.sh [setup|art|split|parts|build|install|all]   (default: all)
+# Usage: [POSE=cowboy|chibi] tools/live2d/build-tamsin.sh [setup|art|split|parts|build|install|all]   (default: all)
 # POSE=full (default): head-to-boots, installed to avatars/tamsin/live2d/. POSE=cowboy: waist-up crop of the same master
 # (box 325,0,1405,1620), the master's own pixels as the 1x drawing, installed to avatars/tamsin/live2d-cowboy/.
+# POSE=chibi: full-body hands-out cutout, installed to avatars/tamsin/live2d-chibi/.
 set -euo pipefail
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
 SRC=${L2D_SRC:-$HOME/.cache/l2d-src}          # kit + See-through checkouts, venv, HF cache (~25 GB)
 WORK=${L2D_WORK:-$HOME/.cache/l2d-work}       # kit project: layers, out/ (rebuildable)
 KIT=$SRC/live2d
-COMFY_URL=${COMFY_URL:-http://127.0.0.1:8189}
+COMFY_URL=${COMFY_URL:-http://127.0.0.1:8188}
 POSE=${POSE:-full}
 MOUTH_SIZE=${MOUTH_SIZE:-1}                   # open + O mouth size (1.4 = live2d-cowboy-bigmouth candidate, 2026-12-12)
 CH=tamsin; [ "$POSE" = full ] || CH=tamsin-$POSE   # the pinned kit only knows the poses full/working: a framing is its own character
@@ -63,6 +64,22 @@ d = os.path.join(work, "characters/tamsin-cowboy/full"); os.makedirs(d, exist_ok
 src.save(f"{d}/base.png"); src.save(f"{d}/cutout.png")   # the master is already matted: its alpha is the cut-out
 src.convert("RGB").resize((2160, 3240), Image.LANCZOS).save(f"{d}/base-2x.png")
 src.convert("RGB").resize((4320, 6480), Image.LANCZOS).save(os.path.join(work, "out/upscale/tamsin-cowboy-full-4x.png"))
+EOF
+}
+
+art_chibi() {   # retain the owner-cleaned alpha; See-through gets a light-grey analysis drawing
+  python3 - "$REPO/characters/tamsin-rook/chibi/hands-out-cutout.png" "$WORK" <<'EOF'
+import os, sys
+from PIL import Image
+src, work = Image.open(sys.argv[1]).convert("RGBA"), sys.argv[2]
+if src.size != (832, 1248):
+    raise SystemExit(f"chibi cutout must be 832x1248, got {src.size}")
+d = os.path.join(work, "characters/tamsin-chibi/full"); os.makedirs(d, exist_ok=True); os.makedirs(os.path.join(work, "out/upscale"), exist_ok=True)
+grey = Image.new("RGBA", src.size, (224, 224, 224, 255)); grey.alpha_composite(src)
+src.save(f"{d}/cutout.png")
+grey.convert("RGB").save(f"{d}/base.png")
+grey.resize((1664, 2496), Image.LANCZOS).convert("RGB").save(f"{d}/base-2x.png")
+grey.resize((3328, 4992), Image.LANCZOS).convert("RGB").save(os.path.join(work, "out/upscale/tamsin-chibi-full-4x.png"))
 EOF
 }
 
