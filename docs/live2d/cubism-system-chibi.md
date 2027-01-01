@@ -68,96 +68,67 @@ The base is `characters/tamsin-rook/chibi/hands-out-cutout.png`, the owner-suppl
 | See-through and framing | Give the light-grey composite the full 832×1248 canvas; preserve transparent alpha in `cutout.png`, and stage 2×/4× grey analysis images at 1664×2496 / 3328×4992. | See-through fits the long side to 1280, so the face/hand pixels are smaller than in the cowboy crop. Check thin teeth, goggles, fingers, sleeve edges, pocket seams, shorts pockets, socks, and shoe outlines after body split and head pass. The widget anchors the model at bottom center and fits the model's complete dimensions, so check that the fin and shoes remain in frame. |
 
 Main risks after split/build: merged hood and hair; hood teeth mistaken for mouth; one arm/hand pair merged into torso; cuff/hand or sleeve assigned wrong depth; pocket omitted; both shorts legs merged; shoes/socks separated or cut; head layers too small or misregistered after scaling; face features travelling too far; generated mouth larger than the original; leftover skirt physics; foot baseline or framing clipped. The first build should be treated as a diagnostic until a parameter sweep and rendered chibi poses confirm these seams and pivots.
-## Chibi system (C2, generated)
+### First chibi build: results
 
-`tools/live2d/gen-chibi-system.py` is the source of truth for the chibi
-bundle in `guide-service/widget/avatars/tamsin/live2d-chibi/`:
-`model.cdi3.json`, `model.physics3.json`, `model.model3.json`,
-`expressions/*.exp3.json` (16, from the driver's `EXPR` table),
-`*.motion3.json` (26 groups remapped from the cowboy model), plus
-`chibi-deformers.json` and `chibi-travel.json`. `tools/live2d/validate-chibi-system.py`
-checks the bundle against the C1 segment table and the driver `RANGES`
-(41 CDI params, 49 segments, 9 physics settings, 16 expressions, 26
-motion groups — all pass). Re-run both after any edit to the generator.
+- Final 2560×2560 layer order has **21 layers**: `legwear`, `footwear`, `bottomwear`, `handwear`, `topwear`, `neck`, `ears`, `headwear`, `face`, `mouth_close`, `mouth_pout`, `mouth_open`, `mouth_oh`, `nose`, `eyewhite`, `eyebrow`, `irides`, `eyelash`, `eye_close`, `front hair`, `headwear_front`. The body split had 16 PSD layers and the head PSD had no headwear. The reproducible chibi helper recovers the teal hood shell/fin and hood eyes from source color regions, and the teeth/goggle band as a second layer above `front hair`; their pixels are removed from face/fringe. The head-scale rest render was compared with the source cutout: hood eyes, tooth arch, and cyan goggle frame are visible. `handwear` contains both full sleeves, arms, cuffs and hands; `topwear` retains the empty pocket.
+- Kit output: **37 parts, 58 parameters, 17 physics settings**; body line: **“2 arms that bend, 2 legs that bend”**. Head calibration: **−9.4°** about the chin and **+0.0237** vertical movement. Both `ParamArmLA/RA` and `ParamArmLB/RB` move; `ParamHandL/R` are present and move. Sweep px: `ParamArmLA` **17,675/36,584**, `ParamArmLB` **17,881/16,852**, `ParamHandL` **8,926/8,763**, `ParamHandR` **1,999/1,875** at min/max. `ParamBodyAngleX` changes **182,097/180,701** pixels.
+- `sweep.py` checked **53 ranges** and **16 expressions**, with **zero console errors** in either run. `ParamMouthO` has no isolated change with the mouth closed, but when `ParamMouthOpenY=1`, toggling O changed **254 px**. No non-physics range is inert in context. The zero-at-both-ends independent checks are physics-overwritten outputs: `ParamBustY`, `ParamCloth0/1`, `ParamHairFront`, `ParamSkirtL/R/T1`, and `ParamAcc0/1/3/4/6`; the chibi model's physics output IDs are `ParamAcc0`–`ParamAcc7`, `ParamBustY`, `ParamCloth0/1`, `ParamHairFront`, `ParamHairFrontV`, `ParamSkirtC/L/R/T1`. The hood follows `D_HEAD`; the fin has no independent mesh or sway output.
+- Per-parameter changed px from `~/.cache/l2d-work/evidence/sweep-chibi-c3b/sweep.json` (min/max):
 
-The `.moc3` and `textures/atlas.png` are deliberately not generated in C2:
-C3 builds them with the kit (`POSE=chibi`) and drops them into the same
-directory; `model.model3.json` already references them.
+| Parameter | min px | max px |
+|---|---:|---:|
+| `ParamEyeLOpen` | 2914 | 0 |
+| `ParamEyeROpen` | 3321 | 89 |
+| `ParamEyeLSmile` | 0 | 2152 |
+| `ParamEyeRSmile` | 5745 | 4544 |
+| `ParamBrowLY` | 481 | 716 |
+| `ParamBrowRY` | 605 | 657 |
+| `ParamBrowLForm` | 280 | 1732 |
+| `ParamBrowRForm` | 390 | 397 |
+| `ParamMouthForm` | 64 | 120 |
+| `ParamMouthOpenY` | 0 | 397 |
+| `ParamMouthO` | 0 | 0 |
+| `ParamMouthPout` | 0 | 105 |
+| `ParamCheek` | 0 | 2129 |
+| `ParamCheekPuff` | 130 | 1538 |
+| `ParamAngleX` | 79594 | 77629 |
+| `ParamAngleY` | 89677 | 80278 |
+| `ParamAngleZ` | 121655 | 121972 |
+| `ParamBodyAngleX` | 182097 | 180701 |
+| `ParamBodyAngleY` | 169313 | 127622 |
+| `ParamBodyAngleZ` | 177729 | 177172 |
+| `ParamEyeBallX` | 30881 | 27228 |
+| `ParamEyeBallY` | 2886 | 2995 |
+| `ParamBreath` | 227 | 59622 |
+| `ParamArmLA` | 17675 | 36584 |
+| `ParamArmLB` | 17881 | 16852 |
+| `ParamArmRA` | 14491 | 29852 |
+| `ParamArmRB` | 14468 | 12270 |
+| `ParamLegLB` | 2026 | 2681 |
+| `ParamLegRB` | 5997 | 6732 |
+| `ParamLegLX` | 1461 | 7593 |
+| `ParamLegRX` | 1310 | 1330 |
+| `ParamLegLA` | 5075 | 2915 |
+| `ParamLegRA` | 13984 | 10702 |
+| `ParamHandL` | 8926 | 8763 |
+| `ParamHandR` | 1999 | 1875 |
+| `ParamBustY` | 0 | 0 |
+| `ParamCloth0` | 0 | 0 |
+| `ParamCloth1` | 0 | 0 |
+| `ParamEyeBallForm` | 3125 | 3432 |
+| `ParamHairFront` | 0 | 0 |
+| `ParamHairFrontV` | 329 | 329 |
+| `ParamSkirtL` | 0 | 0 |
+| `ParamSkirtC` | 5506 | 161 |
+| `ParamSkirtR` | 0 | 0 |
+| `ParamSkirtT1` | 0 | 0 |
+| `ParamAcc0` | 0 | 0 |
+| `ParamAcc1` | 0 | 0 |
+| `ParamAcc2` | 0 | 645 |
+| `ParamAcc3` | 0 | 0 |
+| `ParamAcc4` | 0 | 0 |
+| `ParamAcc5` | 655 | 655 |
+| `ParamAcc6` | 0 | 0 |
+| `ParamAcc7` | 0 | 26 |
 
-### Parameter set (41)
-
-Cowboy's 51 minus `ParamSkirtL/C/R/T1` and `ParamAcc0`–`ParamAcc7`
-(shorts, no skirt/accessory physics) and `ParamFx*` (expression marks are
-`ParamCheek`/`ParamCheekPuff` only), plus three hood physics outputs
-`ParamHoodFin`, `ParamHoodSideL`, `ParamHoodSideR` (±1, physics-driven).
-`ParamLegLX`/`ParamLegRX` (±10) are new hip controls; `ParamLegLB`/`RB`
-are the kit's knee bends. Legs, socks and shoes take both: hip slide
-from `LX`/`RX`, knee from `LB`/`RB`. Hands follow `ParamArm?B` only —
-there is no `ParamHandL`/`R` (the earlier driver API draft had them;
-removed). `ParamEyeBallForm` (±1) is in the CDI and driver `RANGES`
-(now covering all 41 CDI ids; the driver keeps cowboy-only
-`ParamSkirt*`/`ParamAcc*` entries so `params()` still works for both
-models).
-
-### Deformers and draw order
-
-Draw order is exactly C1's `Order` column (10–170, ties are distinct
-L/R or mouth variants in one slot; e.g. `hair-front` 60 sits *under*
-`face-base` 70). Deformers: `body` warp 60×12 over
-`[-0.25, -0.25, 1.5, 1.5]` (kit `BODY_BOX`/`BODY_GRID`, unchanged —
-every body point takes the same body move, so feet stay planted);
-`head` warp 16×8 pivoted at the `face-base` anchor (416, 421); a new
-`hood` warp 12×6 pivoted at `hood-back` (415, 340) so shell, fin,
-teeth and hood eyes deform as one mass and then lag through hood
-physics; `arm_L`/`arm_R` chains pivoted provisionally at the sleeve
-anchors (602, 752)/(229, 753) and `leg_L`/`leg_R` at the sock anchors
-(548, 1080)/(290, 1080) — shoulders, elbows, hips and knees come from
-the split mesh in C3, not from the ±10 px C1 anchors. C1 invented no
-bend segments: arm/leg keyforms are *secondary* deformation on the
-whole-arm/leg drawables, which is why `sleeve-*` takes
-`ParamArm?RA/RB` and `hand-*` takes `ParamArm?RB` in addition to its
-primary body parameters. The seven C1 mouth rows collapse onto three
-drawables: `mouth` (closed), `mouth_open` (A/I/E and U), `mouth_oh`
-(O) and `mouth_pout` (pout). `hoodie-pocket` stays body-only: empty,
-never hand-occupied.
-
-### Travel (chibi vs cowboy)
-
-Head and body ranges are unchanged (±30 / ±10), so the driver's idle
-amplitudes stay valid; what shrinks is the *feature travel* inside the
-range, in `chibi-travel.json` for C3: head feature slide ×0.82
-(eye/brow 0.045 of face width, mouth 0.037), nod 0.018 up / 0.026
-down of face height, roll 12° (cowboy 12° equivalent at 0.21 rad),
-body sway 0.018 of picture height (cowboy 0.025), lean 4° (cowboy
-5°), breath 0.003 (cowboy 0.004). Arms: shoulder 18° out / 6° in
-(cowboy 35°/10°), elbow 45°/55° (cowboy 70°/80°), elbow band 0.07
-unchanged; knees 0.022 in / 0.014 out (cowboy 0.030/0.018), hip
-slide 0.012. Mouth height ×0.55 (the resting mouth is tiny; the
-`parts mouth --size` step re-checks it on the head pass). Cheek puff
-0.025 of face width (cowboy 0.036). Keyform counts: head 7
-(−30..30), hood 5, body 5, arms 7 shoulder / 12 elbow, legs 5,
-eyes/brows/iris 3, mouth 3 (open/form) or 2 (O/pout), physics
-outputs 3 (−1, 0, 1).
-
-### Physics
-
-9 settings, 2-vertex chains each (same chain shapes as the cowboy
-hair settings). Hair: front/front2/back/back2 from
-`ParamAngleX/Z` + `ParamBodyAngleX/Z` (60/40), frontV/backV from
-`ParamAngleY` + `ParamBodyAngleY`; scales 1.52 front, 2.06 back.
-Hood (new): `ParamHoodFin` (scale 1.35, 12.0-vertex chain) from the
-same head+body inputs; `ParamHoodSideL`/`R` (scale 1.0, 10.0-vertex
-chain) from the same inputs, the R side with `Reflect: true` on all
-four inputs so it mirrors. No skirt, drawstring or pocket settings —
-drawstrings and pocket ride the body warp directly. Physics outputs
-are not user controls; the driver writes them at 0 and physics
-overwrites them after `afterMotionUpdate`.
-
-### Motions
-
-All 26 cowboy groups remapped by value: head ×0.6, body ×0.7,
-`ParamMouthOpenY` ×0.75, breath ×1.0; curves for parameters the chibi
-CDI dropped (`ParamFxAnger`) are removed. `Sweep` is the C3/C4
-verification sweep: it now covers the chibi ranges, so a value outside
-±30/±10/±1 fails `validate-chibi-system.py`. C3 re-authors `Idle` on
-top of the driver idle rather than relying on this clip.
+- Final browser evidence: `~/.cache/l2d-work/evidence/sweep-chibi-c3b/sheet.jpg`, `rest-face.png`, and the separate `sweep-chibi-c3b-emotions/` directory. The installed bundle has `model.moc3`, model manifest, physics, textures, expressions, and motions; no `.cmo3` or vendor files.

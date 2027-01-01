@@ -5,32 +5,77 @@
  "Parameters": [
   {
    "Id": "ParamBrowLY",
-   "Value": -0.7,
+   "Value": -0.6,
    "Blend": "Add"
   },
   {
    "Id": "ParamBrowRY",
-   "Value": -0.7,
+   "Value": -0.6,
    "Blend": "Add"
   },
   {
    "Id": "ParamBrowLForm",
-   "Value": -0.6,
+   "Value": 1,
    "Blend": "Add"
   },
   {
    "Id": "ParamBrowRForm",
-   "Value": -0.6,
+   "Value": 1,
    "Blend": "Add"
   },
   {
    "Id": "ParamMouthForm",
-   "Value": -0.4,
+   "Value": -0.8,
    "Blend": "Add"
   },
   {
-   "Id": "ParamAngleZ",
-   "Value": 7.2,
+   "Id": "ParamCheek",
+   "Value": 0.5,
+   "Blend": "Add"
+  },
+  {
+   "Id": "ParamEyeLOpen",
+   "Value": 0.85,
+   "Blend": "Multiply"
+  },
+  {
+   "Id": "ParamEyeROpen",
+   "Value": 0.85,
+   "Blend": "Multiply"
+  },
+  {
+   "Id": "ParamFxAnger",
+   "Value": 1,
+   "Blend": "Add"
+  },
+  {
+   "Id": "ParamAngleY",
+   "Value": -6,
+   "Blend": "Add"
+  },
+  {
+   "Id": "ParamEyeBallY",
+   "Value": 0.3,
+   "Blend": "Add"
+  },
+  {
+   "Id": "ParamArmLA",
+   "Value": 10,
+   "Blend": "Add"
+  },
+  {
+   "Id": "ParamArmLB",
+   "Value": -10,
+   "Blend": "Add"
+  },
+  {
+   "Id": "ParamArmRA",
+   "Value": 10,
+   "Blend": "Add"
+  },
+  {
+   "Id": "ParamArmRB",
+   "Value": -10,
    "Blend": "Add"
   }
  ]

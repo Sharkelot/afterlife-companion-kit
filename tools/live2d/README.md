@@ -6,8 +6,6 @@
 | `fetch-core.sh` | Downloads the Live2D-licensed runtime files (Cubism Core and the pinned `cubism4.min.js`, which bundles the Cubism Framework) into gitignored `guide-service/widget/vendor/` for local development. Running it means **you** accept Live2D's Core licence. Never commit the file. |
 | `demo_proxy.py` | Dev server: serves `guide-service/` and forwards `/api/chat`, `/v1/*` to a local guide backend (`--api`), so the demo page talks to one origin. |
 | `trim-mouth.py` | Trims See-through's mouth layer to the drawn mouth and bakes the rest into the face (otherwise talking blanks her face). |
-| `gen-chibi-system.py` | Generates the C2 chibi system: `model.cdi3.json`, `model.physics3.json`, `model.model3.json`, `expressions/`, remapped `*.motion3.json`, `chibi-deformers.json`, `chibi-travel.json` into `avatars/tamsin/live2d-chibi/`. No `.moc3`/atlas (C3 builds those). |
-| `validate-chibi-system.py` | Checks the generated chibi system against the C1 segment table and driver `RANGES`: 41 CDI params, 49 segments, 9 physics settings, 16 expressions, 26 motion groups. |
 | `MODEL-README.md` | Provenance note copied next to the built model. |
 
 ## Rebuild the model
@@ -25,7 +23,9 @@ tools/live2d/build-tamsin.sh install   # copies the bundle into the widget
 
 `POSE=chibi` builds the full-body hands-out cutout from `characters/tamsin-rook/chibi/hands-out-cutout.png` (832×1248 RGBA), as kit character `tamsin-chibi`, installed to `avatars/tamsin/live2d-chibi/`. `art` keeps the RGBA cutout and stages light-grey `base.png`, `base-2x.png`, and `out/upscale/tamsin-chibi-full-4x.png` analysis drawings. The owner alpha is cleaned by `tools/live2d/fix-chibi-alpha.py`; the build does not re-key it or make a grey redraw. The chibi path does not apply cowboy's crop-specific mouth trim. Set `MOUTH_SIZE` to adjust generated open/O mouth size after checking the split (default `1`).
 
-Before a build, the script applies `patches/*.patch` to the pinned kit idempotently (`git apply --check`, or reverse-check when already applied). `tamsin-chibi-wrist.patch` adds `ParamHandL/R` and rotates each hand plus the cuff edge at its wrist; keep the patch in sync with any kit update.
+The chibi `parts` step rebuilds the hood from the source cutout's teal shell/eye regions and colored teeth/goggle band. `headwear` sits behind the face and `headwear_front` sits above the fringe, with overlapping pixels removed from face/hair.
+
+Before a build, the script applies `patches/*.patch` to the pinned kit idempotently (`git apply --check`, or reverse-check when already applied). `tamsin-chibi-kit.patch` (one patch against kit 77db55c, regenerate with `git -C $L2D_SRC/live2d diff`) adds `ParamHandL/R` (hand + cuff edge turn at the wrist), keeps brow motion when a brow overlaps the eye-top anchor, and adds the hip-slide controls (`ParamLeg?X`) to the kit's knee rig. Keep it in sync with any kit update. Each split pass polls ComfyUI every 3 seconds for an empty queue, posts `/free`, waits 20 seconds, and requires at least 9 GiB free after one optional 10-second recheck. A completed body pass is recorded before the head pass starts, so a head retry does not repeat it.
 
 The script talks to the local ComfyUI on port 8188 by default; set `COMFY_URL` to override it.
 

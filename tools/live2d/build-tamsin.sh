@@ -18,6 +18,14 @@ MOUTH_SIZE=${MOUTH_SIZE:-1}                   # open + O mouth size (1.4 = live2
 CH=tamsin; [ "$POSE" = full ] || CH=tamsin-$POSE   # the pinned kit only knows the poses full/working: a framing is its own character
 k() { (cd "$WORK" && python3 "$KIT/live2d.py" "$@"); }
 
+apply_kit_patches() {
+  for patch in "$REPO/tools/live2d/patches/"*.patch; do
+    if git -C "$KIT" apply --reverse --check "$patch" >/dev/null 2>&1; then continue; fi
+    git -C "$KIT" apply --check "$patch"
+    git -C "$KIT" apply "$patch"
+  done
+}
+
 setup() {
   mkdir -p "$SRC" "$WORK"
   [ -d "$KIT" ] || git clone https://github.com/MysteryGodzilla/live2d.git "$KIT"
@@ -81,25 +89,58 @@ grey.convert("RGB").save(f"{d}/base.png")
 grey.resize((1664, 2496), Image.LANCZOS).convert("RGB").save(f"{d}/base-2x.png")
 grey.resize((3328, 4992), Image.LANCZOS).convert("RGB").save(os.path.join(work, "out/upscale/tamsin-chibi-full-4x.png"))
 EOF
+  rm -f "$WORK/characters/$CH/layers/full/.body-split-complete" "$WORK/characters/$CH/layers/full/.head-split-complete"
 }
 
-gpu_free() {   # refuse to start while the shared ComfyUI is running a job
-  if curl -sf "$COMFY_URL/queue" | grep -q '"queue_running": \[\]'; then return 0; fi
-  if curl -sf "$COMFY_URL/queue" >/dev/null; then echo "ComfyUI is busy: wait for its queue to empty" >&2; exit 1; fi
+gpu_free() {   # empty ComfyUI gap, async unload, then 9 GiB free after settle
+  local queue free
+  while :; do
+    queue=$(curl -sf "$COMFY_URL/queue") || { echo "ComfyUI queue is unavailable" >&2; return 1; }
+    if printf '%s' "$queue" | python3 -c 'import json,sys; q=json.load(sys.stdin); sys.exit(0 if not q.get("queue_running") and not q.get("queue_pending") else 1)'; then break; fi
+    echo "ComfyUI busy; polling again in 3s"
+    sleep 3
+  done
+  curl -sf -X POST "$COMFY_URL/free" -H 'Content-Type: application/json' -d '{"unload_models":true,"free_memory":true}' >/dev/null || { echo "ComfyUI free failed" >&2; return 1; }
+  sleep 20
+  free=$(nvidia-smi --query-gpu=memory.free --format=csv,noheader,nounits | head -1 | tr -d '[:space:]')
+  if [[ ! "$free" =~ ^[0-9]+$ ]]; then echo "Could not read free VRAM from nvidia-smi" >&2; return 1; fi
+  if (( free < 9216 )); then
+    sleep 10
+    free=$(nvidia-smi --query-gpu=memory.free --format=csv,noheader,nounits | head -1 | tr -d '[:space:]')
+    if [[ ! "$free" =~ ^[0-9]+$ ]]; then echo "Could not read free VRAM from nvidia-smi" >&2; return 1; fi
+  fi
+  echo "GPU free after settle: ${free} MiB"
+  if (( free < 9216 )); then echo "Free VRAM below 9 GiB; wait for the next gap" >&2; return 1; fi
 }
 
 split() {
-  gpu_free; PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True k split $CH body
-  k layers check $CH
-  gpu_free; PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True k split $CH head
+  L=$WORK/characters/$CH/layers/full; mkdir -p "$L"
+  if [ ! -f "$L/.body-split-complete" ]; then
+    gpu_free; PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True k split $CH body
+    k layers check $CH
+    touch "$L/.body-split-complete"
+  else
+    echo "body split already complete; preserving it"
+  fi
+  if [ ! -f "$L/.head-split-complete" ]; then
+    gpu_free; PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True k split $CH head
+    touch "$L/.head-split-complete"
+  else
+    echo "head split already complete"
+  fi
 }
 
 parts() {
   L=$WORK/characters/$CH/layers/full
-  psd=$(ls -t "$L"/*-seethrough-head.psd | head -1)
-  k layers scale $CH 2
-  k layers head $CH "$psd" "$L/head-crop.json"
-  k layers under $CH neck face
+  if [ "$POSE" = chibi ] && [ "$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["frame"][0])' "$L/layers.json")" = 2560 ]; then
+    echo "chibi head pass already applied at 2560x2560"
+  else
+    psd=$(ls -t "$L"/*-seethrough-head.psd | head -1)
+    k layers scale $CH 2
+    k layers head $CH "$psd" "$L/head-crop.json"
+    k layers under $CH neck face
+  fi
+  if [ "$POSE" = chibi ]; then python3 "$REPO/tools/live2d/gen-chibi-headwear.py" "$REPO" "$WORK"; fi
   k parts closed-eyes $CH
   k parts mouth $CH --size "$MOUTH_SIZE"
   if [ "$POSE" = cowboy ]; then   # See-through's mouth layer held most of her face: trim it to the mouth, then refit
@@ -110,7 +151,7 @@ parts() {
   k parts mouth-pout $CH
 }
 
-build() { k build $CH; }
+build() { apply_kit_patches; k build "$CH"; }
 
 install() {
   dst=$REPO/guide-service/widget/avatars/tamsin/live2d; [ "$POSE" = full ] || dst=$dst-$POSE
