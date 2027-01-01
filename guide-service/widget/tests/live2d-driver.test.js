@@ -3,8 +3,22 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { EXPR, mouthParams, MouthFilter, ExpressionBlender, IdleScheduler, compose } = require('../live2d-driver.js');
 
-test('expression table covers the chat emotion set', () => {
-  for (const name of ['neutral', 'happy', 'joy', 'laugh', 'tsundere', 'smug', 'teasing', 'embarrassed', 'pout', 'angry', 'surprised', 'thinking', 'wink', 'sad', 'sigh', 'whisper']) assert.ok(EXPR[name], name);
+test('expression table covers the chat emotion set and authored talk target', () => {
+  for (const name of ['neutral', 'happy', 'joy', 'laugh', 'tsundere', 'smug', 'teasing', 'embarrassed', 'pout', 'angry', 'surprised', 'thinking', 'wink', 'sad', 'sigh', 'whisper', 'talk', 'blink']) assert.ok(EXPR[name], name);
+  for (const name of ['happy', 'laugh']) {
+    assert.equal(EXPR[name].ParamEyeLSmile, 1);
+    assert.equal(EXPR[name].ParamEyeRSmile, 1);
+    assert.ok(EXPR[name].ParamEyeLOpen < 0 && EXPR[name].ParamEyeROpen < 0);
+  }
+  assert.ok(EXPR.laugh.ParamMouthOpenY >= .9);
+  assert.equal(EXPR.joy.ParamFxSparkle, 1);
+  assert.ok(EXPR.joy.ParamMouthOpenY > .5);
+  assert.equal(EXPR.joy.ParamEyeLOpen, 0, 'joy leaves both eyes fully open');
+  assert.equal(EXPR.surprised.ParamMouthO, 1);
+  for (const name of ['pout', 'sad']) assert.equal(EXPR[name].ParamFxTears, 1);
+  assert.notEqual(EXPR.smug.ParamBrowLY, EXPR.smug.ParamBrowRY);
+  assert.ok(EXPR.thinking.ParamEyeBallY > 0 && EXPR.thinking.ParamEyeBallX > 0);
+  assert.ok(EXPR.talk.ParamMouthOpenY > .9);
 });
 
 test('lipsync shapes map to distinct vowel tuples and drive the O mouth', () => {
@@ -63,13 +77,27 @@ test('speech through lipsync -> driver -> filter is smooth, wide and shape-varie
   assert.ok(forms.size >= 4 && oMax > .5, `distinct lip shapes (${forms.size} forms, O ${oMax.toFixed(2)})`);
 });
 
-test('expression fades monotonically to its target and wink closes one eye', () => {
+test('expression fades monotonically and wink closes the viewer-left eye (ParamEyeL on the kit rigs)', () => {
   const b = new ExpressionBlender(); b.set('happy', 0);
   const values = [0, 50, 100, 175, 250, 350].map((t) => b.at(t).ParamMouthForm);
   assert.deepEqual(values, [...values].sort((a, z) => a - z));
-  assert.equal(values.at(-1), .35);
+  assert.equal(values.at(-1), .65);
   b.set('wink', 400); const wink = b.at(750);
-  assert.equal(wink.ParamEyeLOpen, -1); assert.equal(wink.ParamEyeROpen || 0, 0);
+  assert.equal(wink.ParamEyeROpen || 0, 0); assert.equal(wink.ParamEyeLOpen, -1);
+  const winkPose = compose({ expr: wink, params: new Set(['ParamEyeLOpen', 'ParamEyeROpen']) });
+  assert.ok(winkPose.ParamEyeLOpen <= .05);
+  assert.ok(winkPose.ParamEyeROpen >= .9);
+});
+
+test('instant expression changes clear omitted marks and preserve default-open eyes', () => {
+  const b = new ExpressionBlender({ reduced: true });
+  b.set('joy', 0); assert.equal(b.at(0).ParamFxSparkle, 1);
+  b.set('pout', 1); const pout = b.at(1);
+  assert.equal(pout.ParamFxSparkle, 0); assert.equal(pout.ParamFxTears, 1);
+  b.set('neutral', 2);
+  const neutral = compose({ expr: b.at(2), params: new Set(['ParamEyeLOpen', 'ParamEyeROpen', 'ParamFxTears', 'ParamFxSparkle']) });
+  assert.equal(neutral.ParamEyeLOpen, 1); assert.equal(neutral.ParamEyeROpen, 1);
+  assert.equal(neutral.ParamFxTears, 0); assert.equal(neutral.ParamFxSparkle, 0);
 });
 
 test('idle blink timing is seeded and reduced motion holds sway, gaze, arms and breath at rest', () => {

@@ -78,9 +78,19 @@ All supported parameters have default 0 except `ParamEyeLOpen` and `ParamEyeROpe
 
 The chibi segment spec defines head, hood, hair, face, eyes, brows, cheeks, and mouth ownership. Arm meanings follow the rig's `ParamArm?A`/`?B` controls (shoulder/elbow) plus `ParamHand?` (wrist, chibi only). Legs take `ParamLeg?X` (hip) plus `ParamLeg?B` (knee). The kit-built chibi model also carries `ParamSkirt*`, `ParamAcc0`–`6` and `ParamFx*` ids (physics outputs / expression marks). Models without a listed ID skip it.
 
+## Left / right
+
+The kit rigs do not use one convention. Measured on the chibi (centre of the changed pixels, 2027-01-01) and matching the cowboy eyes:
+
+| Parameters | `L` moves | `R` moves |
+|---|---|---|
+| `ParamEye*`, `ParamBrow*` | viewer-left | viewer-right |
+| `ParamLeg*` | viewer-left | viewer-right |
+| `ParamArm*`, `ParamHand*` | viewer-right (character-left) | viewer-left (character-right) |
+
 ## Expressions
 
-`setEmotion` accepts: `neutral`, `happy`, `joy`, `laugh`, `tsundere`, `smug`, `teasing`, `embarrassed`, `pout`, `angry`, `surprised`, `thinking`, `wink`, `sad`, `sigh`, and `whisper`.
+`setEmotion` accepts: `neutral`, `happy`, `joy`, `laugh`, `tsundere`, `smug`, `teasing`, `embarrassed`, `pout`, `angry`, `surprised`, `thinking`, `wink`, `sad`, `sigh`, `whisper`, `talk`, and `blink`. The wink closes the viewer-left eye (`ParamEyeLOpen`: the kit rigs name L/R by viewer side); `blink` closes both. Happy/laugh use both eye-smile controls; joy adds sparkle; pout/sad use tear effects. `talk` supplies a wide idle mouth target, while active lipsync blends over expression mouth values.
 
 ## Motion levels
 
