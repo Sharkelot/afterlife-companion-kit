@@ -1,0 +1,32 @@
+{
+ "Type": "Live2D Expression",
+ "FadeInTime": 0.4,
+ "FadeOutTime": 0.5,
+ "Parameters": [
+  {
+   "Id": "ParamBrowLY",
+   "Value": 0.3,
+   "Blend": "Add"
+  },
+  {
+   "Id": "ParamBrowRY",
+   "Value": -0.2,
+   "Blend": "Add"
+  },
+  {
+   "Id": "ParamBrowLForm",
+   "Value": -0.35,
+   "Blend": "Add"
+  },
+  {
+   "Id": "ParamBrowRForm",
+   "Value": 0.25,
+   "Blend": "Add"
+  },
+  {
+   "Id": "ParamAngleZ",
+   "Value": -6.0,
+   "Blend": "Add"
+  }
+ ]
+}

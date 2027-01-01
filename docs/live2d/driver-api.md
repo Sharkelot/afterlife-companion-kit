@@ -54,23 +54,26 @@ All supported parameters have default 0 except `ParamEyeLOpen` and `ParamEyeROpe
 | `ParamArmLB` | [-10, 10] | Character-left elbow/forearm bend. |
 | `ParamArmRA` | [-10, 10] | Character-right shoulder/upper-arm swing. |
 | `ParamArmRB` | [-10, 10] | Character-right elbow/forearm bend. |
-| `ParamLegLB` | [-10, 10] | Character-left knee/leg bend. |
-| `ParamLegRB` | [-10, 10] | Character-right knee/leg bend. |
-| `ParamHandL` | [-10, 10] | Character-left wrist/hand bend. |
-| `ParamHandR` | [-10, 10] | Character-right wrist/hand bend. |
+| `ParamLegLB` | [-10, 10] | Character-left knee bend (kit knee, leg comes in front). |
+| `ParamLegRB` | [-10, 10] | Character-right knee bend. |
+| `ParamLegLX` | [-10, 10] | Character-left hip slide; legs, socks and shoes follow, shorts hip-follow. |
+| `ParamLegRX` | [-10, 10] | Character-right hip slide. |
+| `ParamHoodFin` | [-1, 1] | Hood fin physics output (hood deformer lags through it). |
+| `ParamHoodSideL` | [-1, 1] | Hood side physics output. |
+| `ParamHoodSideR` | [-1, 1] | Hood side physics output (mirrored). |
 | `ParamHairFront` | [-1, 1] | Front hair physics output. |
 | `ParamHairFront2` | [-1, 1] | Secondary front hair physics output. |
 | `ParamHairBack` | [-1, 1] | Back hair physics output. |
 | `ParamHairBack2` | [-1, 1] | Secondary back hair physics output. |
 | `ParamHairFrontV` | [-1, 1] | Vertical front hair physics output. |
 | `ParamHairBackV` | [-1, 1] | Vertical back hair physics output. |
-| `ParamSkirtL` | [-1, 1] | Left skirt physics output. |
-| `ParamSkirtC` | [-1, 1] | Center skirt physics output. |
-| `ParamSkirtR` | [-1, 1] | Right skirt physics output. |
-| `ParamSkirtT1` | [-1, 1] | Upper skirt physics output. |
-| `ParamAcc0`–`ParamAcc7` | [-1, 1] | Accessory physics outputs 0 through 7. |
+| `ParamSkirtL` | [-1, 1] | Left skirt physics output (cowboy/full only). |
+| `ParamSkirtC` | [-1, 1] | Center skirt physics output (cowboy/full only). |
+| `ParamSkirtR` | [-1, 1] | Right skirt physics output (cowboy/full only). |
+| `ParamSkirtT1` | [-1, 1] | Upper skirt physics output (cowboy/full only). |
+| `ParamAcc0`–`ParamAcc7` | [-1, 1] | Accessory physics outputs 0 through 7 (cowboy/full only). |
 
-The chibi segment spec defines head, hood, hair, face, eyes, brows, cheeks, and mouth ownership. Arm, leg, and hand meanings follow the rig's named arm/knee controls and the requested wrist/hand controls. Models without a listed ID skip it.
+The chibi segment spec defines head, hood, hair, face, eyes, brows, cheeks, and mouth ownership. Arm meanings follow the rig's `ParamArm?A`/`?B` controls (shoulder/elbow); there is no wrist/hand parameter — hands follow `ParamArm?B`. Legs take `ParamLeg?X` (hip) plus `ParamLeg?B` (knee). The chibi model has no `ParamSkirt*`/`ParamAcc*`/`ParamFx*`; cowboy/full do. Models without a listed ID skip it.
 
 ## Expressions
 

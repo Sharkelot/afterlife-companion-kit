@@ -68,3 +68,96 @@ The base is `characters/tamsin-rook/chibi/hands-out-cutout.png`, the owner-suppl
 | See-through and framing | Give the light-grey composite the full 832×1248 canvas; preserve transparent alpha in `cutout.png`, and stage 2×/4× grey analysis images at 1664×2496 / 3328×4992. | See-through fits the long side to 1280, so the face/hand pixels are smaller than in the cowboy crop. Check thin teeth, goggles, fingers, sleeve edges, pocket seams, shorts pockets, socks, and shoe outlines after body split and head pass. The widget anchors the model at bottom center and fits the model's complete dimensions, so check that the fin and shoes remain in frame. |
 
 Main risks after split/build: merged hood and hair; hood teeth mistaken for mouth; one arm/hand pair merged into torso; cuff/hand or sleeve assigned wrong depth; pocket omitted; both shorts legs merged; shoes/socks separated or cut; head layers too small or misregistered after scaling; face features travelling too far; generated mouth larger than the original; leftover skirt physics; foot baseline or framing clipped. The first build should be treated as a diagnostic until a parameter sweep and rendered chibi poses confirm these seams and pivots.
+## Chibi system (C2, generated)
+
+`tools/live2d/gen-chibi-system.py` is the source of truth for the chibi
+bundle in `guide-service/widget/avatars/tamsin/live2d-chibi/`:
+`model.cdi3.json`, `model.physics3.json`, `model.model3.json`,
+`expressions/*.exp3.json` (16, from the driver's `EXPR` table),
+`*.motion3.json` (26 groups remapped from the cowboy model), plus
+`chibi-deformers.json` and `chibi-travel.json`. `tools/live2d/validate-chibi-system.py`
+checks the bundle against the C1 segment table and the driver `RANGES`
+(41 CDI params, 49 segments, 9 physics settings, 16 expressions, 26
+motion groups — all pass). Re-run both after any edit to the generator.
+
+The `.moc3` and `textures/atlas.png` are deliberately not generated in C2:
+C3 builds them with the kit (`POSE=chibi`) and drops them into the same
+directory; `model.model3.json` already references them.
+
+### Parameter set (41)
+
+Cowboy's 51 minus `ParamSkirtL/C/R/T1` and `ParamAcc0`–`ParamAcc7`
+(shorts, no skirt/accessory physics) and `ParamFx*` (expression marks are
+`ParamCheek`/`ParamCheekPuff` only), plus three hood physics outputs
+`ParamHoodFin`, `ParamHoodSideL`, `ParamHoodSideR` (±1, physics-driven).
+`ParamLegLX`/`ParamLegRX` (±10) are new hip controls; `ParamLegLB`/`RB`
+are the kit's knee bends. Legs, socks and shoes take both: hip slide
+from `LX`/`RX`, knee from `LB`/`RB`. Hands follow `ParamArm?B` only —
+there is no `ParamHandL`/`R` (the earlier driver API draft had them;
+removed). `ParamEyeBallForm` (±1) is in the CDI and driver `RANGES`
+(now covering all 41 CDI ids; the driver keeps cowboy-only
+`ParamSkirt*`/`ParamAcc*` entries so `params()` still works for both
+models).
+
+### Deformers and draw order
+
+Draw order is exactly C1's `Order` column (10–170, ties are distinct
+L/R or mouth variants in one slot; e.g. `hair-front` 60 sits *under*
+`face-base` 70). Deformers: `body` warp 60×12 over
+`[-0.25, -0.25, 1.5, 1.5]` (kit `BODY_BOX`/`BODY_GRID`, unchanged —
+every body point takes the same body move, so feet stay planted);
+`head` warp 16×8 pivoted at the `face-base` anchor (416, 421); a new
+`hood` warp 12×6 pivoted at `hood-back` (415, 340) so shell, fin,
+teeth and hood eyes deform as one mass and then lag through hood
+physics; `arm_L`/`arm_R` chains pivoted provisionally at the sleeve
+anchors (602, 752)/(229, 753) and `leg_L`/`leg_R` at the sock anchors
+(548, 1080)/(290, 1080) — shoulders, elbows, hips and knees come from
+the split mesh in C3, not from the ±10 px C1 anchors. C1 invented no
+bend segments: arm/leg keyforms are *secondary* deformation on the
+whole-arm/leg drawables, which is why `sleeve-*` takes
+`ParamArm?RA/RB` and `hand-*` takes `ParamArm?RB` in addition to its
+primary body parameters. The seven C1 mouth rows collapse onto three
+drawables: `mouth` (closed), `mouth_open` (A/I/E and U), `mouth_oh`
+(O) and `mouth_pout` (pout). `hoodie-pocket` stays body-only: empty,
+never hand-occupied.
+
+### Travel (chibi vs cowboy)
+
+Head and body ranges are unchanged (±30 / ±10), so the driver's idle
+amplitudes stay valid; what shrinks is the *feature travel* inside the
+range, in `chibi-travel.json` for C3: head feature slide ×0.82
+(eye/brow 0.045 of face width, mouth 0.037), nod 0.018 up / 0.026
+down of face height, roll 12° (cowboy 12° equivalent at 0.21 rad),
+body sway 0.018 of picture height (cowboy 0.025), lean 4° (cowboy
+5°), breath 0.003 (cowboy 0.004). Arms: shoulder 18° out / 6° in
+(cowboy 35°/10°), elbow 45°/55° (cowboy 70°/80°), elbow band 0.07
+unchanged; knees 0.022 in / 0.014 out (cowboy 0.030/0.018), hip
+slide 0.012. Mouth height ×0.55 (the resting mouth is tiny; the
+`parts mouth --size` step re-checks it on the head pass). Cheek puff
+0.025 of face width (cowboy 0.036). Keyform counts: head 7
+(−30..30), hood 5, body 5, arms 7 shoulder / 12 elbow, legs 5,
+eyes/brows/iris 3, mouth 3 (open/form) or 2 (O/pout), physics
+outputs 3 (−1, 0, 1).
+
+### Physics
+
+9 settings, 2-vertex chains each (same chain shapes as the cowboy
+hair settings). Hair: front/front2/back/back2 from
+`ParamAngleX/Z` + `ParamBodyAngleX/Z` (60/40), frontV/backV from
+`ParamAngleY` + `ParamBodyAngleY`; scales 1.52 front, 2.06 back.
+Hood (new): `ParamHoodFin` (scale 1.35, 12.0-vertex chain) from the
+same head+body inputs; `ParamHoodSideL`/`R` (scale 1.0, 10.0-vertex
+chain) from the same inputs, the R side with `Reflect: true` on all
+four inputs so it mirrors. No skirt, drawstring or pocket settings —
+drawstrings and pocket ride the body warp directly. Physics outputs
+are not user controls; the driver writes them at 0 and physics
+overwrites them after `afterMotionUpdate`.
+
+### Motions
+
+All 26 cowboy groups remapped by value: head ×0.6, body ×0.7,
+`ParamMouthOpenY` ×0.75, breath ×1.0; curves for parameters the chibi
+CDI dropped (`ParamFxAnger`) are removed. `Sweep` is the C3/C4
+verification sweep: it now covers the chibi ranges, so a value outside
+±30/±10/±1 fails `validate-chibi-system.py`. C3 re-authors `Idle` on
+top of the driver idle rather than relying on this clip.

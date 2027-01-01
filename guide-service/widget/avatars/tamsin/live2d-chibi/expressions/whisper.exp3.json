@@ -1,0 +1,27 @@
+{
+ "Type": "Live2D Expression",
+ "FadeInTime": 0.4,
+ "FadeOutTime": 0.5,
+ "Parameters": [
+  {
+   "Id": "ParamEyeLOpen",
+   "Value": 0.85,
+   "Blend": "Multiply"
+  },
+  {
+   "Id": "ParamEyeROpen",
+   "Value": 0.85,
+   "Blend": "Multiply"
+  },
+  {
+   "Id": "ParamMouthOpenY",
+   "Value": 0.12,
+   "Blend": "Add"
+  },
+  {
+   "Id": "ParamAngleZ",
+   "Value": -2.4,
+   "Blend": "Add"
+  }
+ ]
+}
