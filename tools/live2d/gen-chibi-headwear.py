@@ -290,6 +290,10 @@ drawn = np.asarray(frame_layer(alpha)).copy()
 holes = ndimage.binary_fill_holes(ndimage.binary_closing(union, iterations=4)) & ~union
 # Where the drawing itself is see-through there, continue its colours from around the spot.
 clear = drawn[..., 3] <= 32
+# Invent colour only in slits beside the hood shell (its gill stripes); where the cut-out is see-through elsewhere
+# (the slit under her chin) inpainting smears streaks, so those stay as drawn.
+shell_alpha = np.asarray(Image.open(parts / "headwear.png").getchannel("A")) > 40
+holes &= ~clear | ndimage.binary_dilation(shell_alpha, iterations=16)
 drawn[..., :3] = cv2.inpaint(np.ascontiguousarray(drawn[..., :3]), (clear & holes).astype(np.uint8) * 255, 5,
                              cv2.INPAINT_TELEA)
 chin = int(np.flatnonzero((np.asarray(Image.open(parts / "face.png").getchannel("A")) > 40).any(axis=1)).max())
