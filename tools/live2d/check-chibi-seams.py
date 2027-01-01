@@ -192,11 +192,11 @@ def measure(path, reference, roi=None, hole_roi=None):
     }
 
 
-def capture(page, ident, value, path):
+def capture(page, ident, value, path, settle_ms=400):
     page.evaluate("L2D.clearParams()")
     if ident:
         page.evaluate("([id, value]) => L2D.setParam(id, value)", [ident, value])
-    page.wait_for_timeout(400)
+    page.wait_for_timeout(settle_ms)
     page.screenshot(path=str(path))
     page.evaluate("document.body.style.background = '#00ff00'")
     page.screenshot(path=str(path.with_name(path.stem + "-key.png")))
@@ -295,7 +295,7 @@ def main():
                         ("max", param["max"]),
                     ):
                         path = args.out / f"{ident}-{label}.png"
-                        capture(page, ident, value, path)
+                        capture(page, ident, value, path, 1200 if args.model == "chibi-cowboy" else 400)
                         # Waist-up head at zoom 1.5: eyes ~y540, mouth ~y720, chin ~y780; x<=780 keeps the face,
                         # hood trim at x~801 is gated by hole_roi + visual, not the face strip metric.
                         roi = None

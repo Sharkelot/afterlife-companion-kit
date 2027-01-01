@@ -105,10 +105,6 @@ L, cut = sys.argv[1], int(sys.argv[2])
 d = json.load(open(f"{L}/layers.json"))
 if d["frame"] != [2560, 2560]:
     raise SystemExit(f"expected the chibi head pass at 2560x2560, got {d['frame']}")
-# the shorts' top joins the hoodie so the rig sees no legs below the cut
-top = Image.open(f"{L}/parts/bottomwear.png").convert("RGBA")
-top.alpha_composite(Image.open(f"{L}/parts/topwear.png").convert("RGBA"))
-top.save(f"{L}/parts/topwear.png")
 for n in ("legwear", "footwear", "bottomwear"):
     os.remove(f"{L}/parts/{n}.png")
 d["order"] = [n for n in d["order"] if n not in ("legwear", "footwear", "bottomwear")]
