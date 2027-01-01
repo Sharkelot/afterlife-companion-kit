@@ -15,6 +15,8 @@ test('expression table covers the chat emotion set and authored talk target', ()
   assert.ok(EXPR.joy.ParamMouthOpenY > .5);
   assert.equal(EXPR.joy.ParamEyeLOpen, 0, 'joy leaves both eyes fully open');
   assert.equal(EXPR.surprised.ParamMouthO, 1);
+  assert.equal(EXPR.surprised.ParamMouthOpenY, 1);
+  assert.ok(EXPR.surprised.ParamEyeBallForm > .8);
   for (const name of ['pout', 'sad']) assert.equal(EXPR[name].ParamFxTears, 1);
   assert.notEqual(EXPR.smug.ParamBrowLY, EXPR.smug.ParamBrowRY);
   assert.ok(EXPR.thinking.ParamEyeBallY > 0 && EXPR.thinking.ParamEyeBallX > 0);
