@@ -16,10 +16,23 @@ test('expression table covers the chat emotion set and authored talk target', ()
   assert.equal(EXPR.joy.ParamEyeLOpen, 0, 'joy leaves both eyes fully open');
   assert.equal(EXPR.surprised.ParamMouthO, 1);
   assert.equal(EXPR.surprised.ParamMouthOpenY, 1);
-  assert.ok(EXPR.surprised.ParamEyeBallForm > .8);
+  assert.equal(EXPR.surprised.ParamEyeBallForm, -1, 'shrinks the iris to expose more eye white');
+  const surprised = compose({ expr: EXPR.surprised, params: new Set(['ParamEyeLOpen', 'ParamEyeROpen']) });
+  assert.ok(surprised.ParamEyeLOpen >= .99 && surprised.ParamEyeROpen >= .99);
+  const blinkingSurprise = compose({ idle: { ParamEyeLOpen: .5, ParamEyeROpen: .5 }, expr: EXPR.surprised, params: new Set(['ParamEyeLOpen', 'ParamEyeROpen']) });
+  assert.equal(blinkingSurprise.ParamEyeLOpen, 1);
+  assert.equal(blinkingSurprise.ParamEyeROpen, 1);
+  assert.equal(EXPR.laugh.ParamMouthOpenY, 1);
+  assert.equal(EXPR.laugh.ParamCheek, .6);
+  assert.equal(EXPR.thinking.ParamEyeLOpen, -.15);
+  assert.equal(EXPR.thinking.ParamEyeROpen, -.15);
+  assert.ok(EXPR.thinking.ParamEyeBallX > 0 && EXPR.thinking.ParamEyeBallY > 0);
+  assert.notEqual(EXPR.thinking.ParamBrowLY, EXPR.thinking.ParamBrowRY);
+  assert.equal(EXPR.thinking.ParamAngleX, 6);
+  assert.equal(EXPR.thinking.ParamAngleZ, 4.2);
+  assert.equal(EXPR.thinking.ParamMouthPout, .15);
   for (const name of ['pout', 'sad']) assert.equal(EXPR[name].ParamFxTears, 1);
   assert.notEqual(EXPR.smug.ParamBrowLY, EXPR.smug.ParamBrowRY);
-  assert.ok(EXPR.thinking.ParamEyeBallY > 0 && EXPR.thinking.ParamEyeBallX > 0);
   assert.ok(EXPR.talk.ParamMouthOpenY > .9);
 });
 
@@ -100,6 +113,14 @@ test('instant expression changes clear omitted marks and preserve default-open e
   const neutral = compose({ expr: b.at(2), params: new Set(['ParamEyeLOpen', 'ParamEyeROpen', 'ParamFxTears', 'ParamFxSparkle']) });
   assert.equal(neutral.ParamEyeLOpen, 1); assert.equal(neutral.ParamEyeROpen, 1);
   assert.equal(neutral.ParamFxTears, 0); assert.equal(neutral.ParamFxSparkle, 0);
+});
+
+test('rest keeps the thinking expression tilt while suppressing idle and other expression angles', () => {
+  const b = new ExpressionBlender({ reduced: true });
+  b.set('thinking', 0); const thinking = b.at(0);
+  assert.equal(thinking.ParamAngleX, 6); assert.equal(thinking.ParamAngleZ, 4.2);
+  b.set('joy', 1); const joy = b.at(1);
+  assert.equal(joy.ParamAngleZ, undefined);
 });
 
 test('idle blink timing is seeded and reduced motion holds sway, gaze, arms and breath at rest', () => {

@@ -90,13 +90,15 @@ The kit rigs do not use one convention. Measured on the chibi (centre of the cha
 
 ## Expressions
 
-`setEmotion` accepts: `neutral`, `happy`, `joy`, `laugh`, `tsundere`, `smug`, `teasing`, `embarrassed`, `pout`, `angry`, `surprised`, `thinking`, `wink`, `sad`, `sigh`, `whisper`, `talk`, and `blink`. The wink closes the viewer-left eye (`ParamEyeLOpen`: the kit rigs name L/R by viewer side); `blink` closes both. Happy/laugh use both eye-smile controls; joy adds sparkle; pout/sad use tear effects. `talk` supplies a wide idle mouth target, while active lipsync blends over expression mouth values.
+`setEmotion` accepts: `neutral`, `happy`, `joy`, `laugh`, `tsundere`, `smug`, `teasing`, `embarrassed`, `pout`, `angry`, `surprised`, `thinking`, `wink`, `sad`, `sigh`, `whisper`, `talk`, and `blink`. The wink closes the viewer-left eye (`ParamEyeLOpen`: the kit rigs name L/R by viewer side); `blink` closes both. Happy/laugh use both eye-smile controls; laugh also opens the mouth fully, adds blush, and tilts the head back. Surprised opens both eyes and mouth and shrinks the irises to expose more eye white. Thinking looks up toward viewer-right with narrowed eyes, asymmetric brows, a small pout, and a tilted, slightly turned head. Joy adds sparkle; pout/sad use tear effects. `talk` supplies a wide idle mouth target, while active lipsync blends over expression mouth values.
+
+On the chibi rig, `ParamMouthOpenY` tops out at `1`; that maximum still renders smaller than the s90 laugh target. `ParamMouthO` changes the mouth to a smaller round shape, and the rig exposes no separate mouth-size or fang control. A larger laugh mouth needs a `MOUTH_SIZE` rig rebuild.
 
 ## Motion levels
 
 - `full`: full idle sway, breath, gaze, and blinks.
 - `calm`: damped body/head/arm sway and gaze, with breath and blinks.
-- `rest`: zero sway, gaze, and breath, with blinks. Explicit parameter overrides still apply.
+- `rest`: zero idle sway, gaze, and breath, with blinks; the thinking expression retains its small fixed head tilt. Explicit parameter overrides still apply.
 
 ## Examples
 
