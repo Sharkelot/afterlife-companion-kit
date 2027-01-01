@@ -236,6 +236,8 @@ def main():
     )
     parser.add_argument("--before-arms", type=Path, default=Path.home() / ".cache/l2d-work/evidence/c5r1/sweep-final")
     parser.add_argument("--self-check", action="store_true")
+    parser.add_argument("--model", choices=["chibi", "chibi-cowboy"], default="chibi",
+                        help="stage alias to gate; chibi-cowboy is the waist-up crop of the chibi rig")
     parser.add_argument("--max-strip", type=int, help="exit 1 if a current frame's exposed strip exceeds this many px")
     parser.add_argument("--max-hole", type=int, help="exit 1 if a green-key enclosed hole exceeds this many px")
     args = parser.parse_args()
@@ -256,9 +258,14 @@ def main():
             page = browser.new_page(viewport={"width": 1100, "height": 1000}, device_scale_factor=1)
             page.on("console", lambda message: errors.append(message.text) if message.type == "error" else None)
             page.on("pageerror", lambda error: errors.append(str(error)))
-            for zoom, group in ((3, "head"), (1, "arms")):
+            scale = 4 / 3 if args.model == "chibi-cowboy" else 1
+            def map_roi(box):
+                x0, y0, x1, y1 = box
+                return (round(550 + (x0 - 550) * scale), round(y0 * scale),
+                        round(550 + (x1 - 550) * scale), round(y1 * scale))
+            for zoom, group in (((1.5 if args.model == "chibi-cowboy" else 3), "head"), (1, "arms")):
                 page.goto(
-                    f"http://localhost:{server.server_port}/widget/dev/live2d-stage.html?model=chibi&freeze=1&zoom={zoom}",
+                    f"http://localhost:{server.server_port}/widget/dev/live2d-stage.html?model={args.model}&freeze=1&zoom={zoom}",
                     wait_until="load",
                 )
                 page.wait_for_function("document.title === 'ready'", timeout=60000)
@@ -267,6 +274,15 @@ def main():
                 page.wait_for_timeout(400)
                 reference = args.out / f"rest-{group}.png"
                 page.screenshot(path=str(reference))
+                if args.model == "chibi-cowboy":
+                    preview = Image.open(reference).convert("RGB")
+                    draw = ImageDraw.Draw(preview)
+                    boxes = [(380, 500, 780, 820), (240, 120, 860, 480)] if group == "head" else [
+                        map_roi((350, 490, 440, 580)), map_roi((680, 490, 770, 580))
+                    ]
+                    for box, color in zip(boxes, ("red", "yellow"), strict=True):
+                        draw.rectangle(box, outline=color, width=3)
+                    preview.save(args.out / f"roi-{group}.png")
                 params = {item["id"]: item for item in page.evaluate("L2D.params()")}
                 ids = [f"ParamAngle{axis}" for axis in "XYZ"] if group == "head" else [
                     f"ParamArm{side}{joint}" for side in "LR" for joint in "AB"
@@ -280,10 +296,22 @@ def main():
                     ):
                         path = args.out / f"{ident}-{label}.png"
                         capture(page, ident, value, path)
-                        roi = (450, 500, 800, 680) if group == "head" else None
+                        # Waist-up head at zoom 1.5: eyes ~y540, mouth ~y720, chin ~y780; x<=780 keeps the face,
+                        # hood trim at x~801 is gated by hole_roi + visual, not the face strip metric.
+                        roi = None
+                        if group == "head":
+                            roi = (380, 500, 780, 820) if args.model == "chibi-cowboy" else map_roi(
+                                (450, 500, 800, 680)
+                            )
                         if group == "arms":
-                            roi = (350, 490, 440, 580) if ident[8] == "R" else (680, 490, 770, 580)
-                        hole_roi = (240, 180, 860, 440) if group == "head" else None
+                            roi = map_roi((350, 490, 440, 580) if ident[8] == "R" else (680, 490, 770, 580))
+                        hole_roi = None
+                        if group == "head":
+                            hole_roi = (240, 120, 860, 480) if args.model == "chibi-cowboy" else map_roi(
+                                (240, 180, 860, 440)
+                            )
+                        elif args.model == "chibi-cowboy":
+                            hole_roi = roi
                         results[f"{ident}-{label}"] = {
                             "frame": path.name, **measure(path, reference, roi, hole_roi)
                         }
@@ -292,10 +320,10 @@ def main():
         server.shutdown()
         server.server_close()
 
-    for group, folder, ids in (
+    for group, folder, ids in (() if args.model == "chibi-cowboy" else (
         ("head", args.before_head, [f"ParamAngle{axis}" for axis in "XYZ"]),
         ("arms", args.before_arms, [f"ParamArm{side}{joint}" for side in "LR" for joint in "AB"]),
-    ):
+    )):
         for ident in ids:
             for label in ("min", "mid", "max"):
                 frame = folder / f"{ident}-{label}.png"

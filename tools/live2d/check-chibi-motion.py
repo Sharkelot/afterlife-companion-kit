@@ -20,6 +20,8 @@ ROOT = Path(__file__).resolve().parents[2] / "guide-service"
 
 def series_stats(samples, key):
     values = [float(s[key]) for s in samples if s.get(key) is not None]
+    if not values:
+        return {"min": 0.0, "max": 0.0, "range": 0.0, "max_step": 0.0, "reversals": 0, "values": []}
     diffs = np.diff(values)
     return {
         "min": min(values),
@@ -140,12 +142,12 @@ def check_model(page, model, out):
     page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(
-        f"http://localhost:{PORT}/widget/dev/live2d-stage.html?model={model}{'&freeze=1' if model == 'chibi' else ''}",
+        f"http://localhost:{PORT}/widget/dev/live2d-stage.html?model={model}{'&freeze=1' if model in ('chibi', 'chibi-cowboy') else ''}",
         wait_until="load",
     )
     page.wait_for_function("document.title === 'ready'", timeout=60000)
     page.wait_for_timeout(500)
-    if model == "chibi":
+    if model in ("chibi", "chibi-cowboy"):
         page.evaluate("L2D.setMotion('full')")
         page.wait_for_timeout(1000)
         capture_series(
@@ -175,6 +177,18 @@ def check_model(page, model, out):
         page.wait_for_timeout(120)
         for axis in ("X", "Z"):
             ident = f"ParamAngle{axis}"
+            present = set(
+                page.evaluate(
+                    """(ids) => {
+                      const core = L2D.model.internalModel.coreModel;
+                      return ids.filter(id => { const i = core.getParameterIndex(id); return i >= 0 && i < core.getParameterCount(); });
+                    }""",
+                    ["ParamHairFront", "ParamHairSide", "ParamHairSide2", "ParamHairSide3", "ParamHairFrontV",
+                     "ParamHairSideV", "ParamSkirtT1", "ParamSkirtL", "ParamSkirtC", "ParamSkirtR",
+                     "ParamBustY", "ParamAcc0", "ParamAcc1", "ParamAcc2", "ParamAcc3", "ParamAcc4",
+                     "ParamAcc5", "ParamAcc6", "ParamAcc7", "ParamCloth0", "ParamCloth1", ident],
+                )
+            )
             page.evaluate(
                 "([id,v]) => { L2D.setParam('ParamAngleX',0); L2D.setParam('ParamAngleZ',0); L2D.setParam(id,v); }",
                 [ident, -30],
@@ -204,6 +218,8 @@ def check_model(page, model, out):
                 "ParamCloth1",
                 ident,
             ]
+            # Waist-up rigs drop ParamSkirtT1 / ParamCloth0-1; only sample params this rig has.
+            keys = [k for k in keys if k in present]
             snaps = {}
             for ms in [70, 270, 470, 870]:
                 if not snaps:
@@ -218,7 +234,7 @@ def check_model(page, model, out):
             samples = finish_series(page)
             head = series_stats(samples, ident)
             outputs = {k: series_stats(samples, k) for k in keys if k != ident}
-            monitored = ["ParamHairFront", "ParamHairSide", "ParamHairSide2", "ParamHairSide3", "ParamAcc0"]
+            monitored = [k for k in ["ParamHairFront", "ParamHairSide", "ParamHairSide2", "ParamHairSide3", "ParamAcc0"] if k in present]
             lag_window = [sample for sample in samples if 70 <= sample["t"] <= 870]
             lag_indices = [i for i, sample in enumerate(samples) if 70 <= sample["t"] <= 870]
             moved = {k: series_stats(lag_window, k)["range"] > 0.01 for k in monitored}
@@ -248,8 +264,11 @@ def check_model(page, model, out):
                 f"Physics after Angle{axis} step",
             )
             result["plots"].append(f"physics-{axis}.png")
-        a = np.asarray(Image.open(out / "physics-X-70.png").convert("RGB"), dtype=np.int16)[130:450, 760:900]
-        b = np.asarray(Image.open(out / "physics-X-870.png").convert("RGB"), dtype=np.int16)[130:450, 760:900]
+        fin_scale = 4 / 3 if model == "chibi-cowboy" else 1
+        y0, y1 = round(130 * fin_scale), round(450 * fin_scale)
+        x0, x1 = round(550 + (760 - 550) * fin_scale), round(550 + (900 - 550) * fin_scale)
+        a = np.asarray(Image.open(out / "physics-X-70.png").convert("RGB"), dtype=np.int16)[y0:y1, x0:x1]
+        b = np.asarray(Image.open(out / "physics-X-870.png").convert("RGB"), dtype=np.int16)[y0:y1, x0:x1]
         pixel_change = int(np.sum(np.any(a != b, axis=2)))
         result["checks"]["hood_fin_pixel_change"] = {"pixels": pixel_change, "pass": pixel_change >= 100}
         page.evaluate("L2D.clearParams()")
@@ -393,6 +412,7 @@ def check_live_physics(browser, out):
         ("live2d-cowboy", "cowboy"),
         ("live2d-cowboy-bigmouth", "../avatars/tamsin/live2d-cowboy-bigmouth/model.model3.json"),
         ("live2d-chibi", "chibi"),
+        ("live2d-chibi-cowboy", "chibi-cowboy"),
     ]
     evidence = {}
     for name, alias in models:
@@ -465,7 +485,7 @@ def main():
     global PORT
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", type=Path)
-    ap.add_argument("--model", choices=["chibi", "cowboy"], default="chibi")
+    ap.add_argument("--model", choices=["chibi", "cowboy", "chibi-cowboy"], default="chibi")
     ap.add_argument("--self-check", action="store_true")
     args = ap.parse_args()
     if args.self_check:
@@ -484,9 +504,9 @@ def main():
                 check_model(
                     browser.new_page(viewport={"width": 1100, "height": 1000}, device_scale_factor=1), m, args.out
                 )
-                for m in ([args.model] if args.model == "cowboy" else ["chibi", "cowboy"])
+                for m in ([args.model] if args.model == "cowboy" else [args.model, "cowboy"])
             ]
-            live_physics = check_live_physics(browser, args.out) if args.model == "chibi" else {}
+            live_physics = check_live_physics(browser, args.out) if args.model in ("chibi", "chibi-cowboy") else {}
             browser.close()
     finally:
         server.shutdown()
