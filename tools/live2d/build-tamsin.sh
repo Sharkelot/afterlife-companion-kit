@@ -14,7 +14,7 @@ WORK=${L2D_WORK:-$HOME/.cache/l2d-work}       # kit project: layers, out/ (rebui
 KIT=$SRC/live2d
 COMFY_URL=${COMFY_URL:-http://127.0.0.1:8188}
 POSE=${POSE:-full}
-MOUTH_SIZE=${MOUTH_SIZE:-$([ "$POSE" = chibi ] && echo 1.4 || echo 1)}
+MOUTH_SIZE=${MOUTH_SIZE:-$([ "$POSE" = chibi ] && echo 2.0 || echo 1)}
 CH=tamsin; [ "$POSE" = full ] || CH=tamsin-$POSE   # the pinned kit only knows the poses full/working: a framing is its own character
 k() { (cd "$WORK" && python3 "$KIT/live2d.py" "$@"); }
 
