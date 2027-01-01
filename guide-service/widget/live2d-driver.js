@@ -7,18 +7,23 @@
   const clamp = (x, a, b) => Math.max(a, Math.min(b, Number.isFinite(x) ? x : 0));
   const lerp = (a, b, t) => a + (b - a) * t;
   const ease = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
-  // [OpenY, Form, MouthO] per shape, VTube Studio style: A widest, I spread, E between, U/O rounded on the rig's O mouth.
-  // E/O open to .9 and I/U to .7/.65: the hub's Rhubarb C (EH/AE/EY) lands on E, so a sentence without AA never peaked above ~.66 ("the mouth shrinks" / "too small").
-  const VOWELS = { closed: [0, 0, 0], A: [1, .05, 0], I: [.7, 1, 0], U: [.65, -1, .55], E: [.9, .5, 0], O: [.9, -.5, 1] };
-  // st: { weights: shape -> share (closed included, so a fade to/from closed ramps instead of jumping), open: gain 0..1 }
+  // [OpenY, Form, MouthO] per shape, picked from renders of the chibi-cowboy mouth (Form barely bends an open mouth, so height carries A/E/I):
+  // A tall open, E medium + spread, I a narrow spread slit, O a tall oval, U a small round oval. MouthO is all-or-nothing (see sharpO).
+  const VOWELS = { closed: [0, 0, 0], A: [1, .05, 0], I: [.5, 1, 0], U: [.5, -1, 1], E: [.7, .6, 0], O: [.85, -.3, 1] };
+  // The rig cross-fades two mouth drawings on ParamMouthO: anything between ~.15 and .85 shows both at once (the ghost double mouth).
+  const sharpO = (v) => ease((v - .4) / .2);
+  // speech gain from the 0..1 line envelope: gated at silence, then linear, so the opening follows loudness for the whole line
+  // (the old floor .6 + env^.4 squeezed every syllable into .85-1: one peak, then a flat plateau; replay of the hub voice lines: 45% -> 20% of open frames in .55-.75)
+  const lipGain = (env) => ease((env - .02) / .06) * (.45 + .55 * clamp(env, 0, 1));
+  // st: { weights: shape -> share (closed included, so a fade to/from closed ramps instead of jumping), env: 0..1 envelope, or open: gain 0..1 }
   function mouthParams(st, opts) {
-    const weights = st && st.weights || {}, gain = clamp(st && st.open !== undefined ? st.open : st && st.env, 0, 1);
+    const weights = st && st.weights || {}, gain = st && st.env !== undefined ? lipGain(st.env) : clamp(st && st.open, 0, 1);
     const total = Object.keys(VOWELS).reduce((n, k) => n + clamp(weights[k], 0, 1), 0);
     let open = 0, form = 0, o = 0;
     if (total > 0) for (const [k, [y, f, r]] of Object.entries(VOWELS)) { const w = clamp(weights[k], 0, 1) / total; open += w * y; form += w * f; o += w * r; }
     // Form is lip spread, not opening: it follows sqrt(gain), so a spread I / rounded U keeps its shape on a quieter syllable
     const out = { ParamMouthOpenY: clamp(open * gain, 0, 1), ParamMouthForm: clamp(form * Math.sqrt(gain), -1, 1) };
-    if (opts && (opts.hasMouthO || opts.params && opts.params.has('ParamMouthO'))) out.ParamMouthO = clamp(o * gain, 0, 1);
+    if (opts && (opts.hasMouthO || opts.params && opts.params.has('ParamMouthO'))) out.ParamMouthO = sharpO(o);   // not scaled by gain: a half O is the ghost; at gain 0 OpenY is 0 and the O mouth is just the closed line
     return out;
   }
   // Per-frame smoothing of the final ParamMouth* values: two cascaded first-order lags, so every shape change, open/close
@@ -32,7 +37,8 @@
         if (!/^ParamMouth/.test(k)) continue;
         const v = values[k];
         if (this.a[k] === undefined) { this.a[k] = this.b[k] = v; continue; }
-        const c = 1 - Math.exp(-dt / (Math.abs(v) > Math.abs(this.b[k]) ? this.attackMs : this.releaseMs));
+        const tc = k === 'ParamMouthO' ? 6 : Math.abs(v) > Math.abs(this.b[k]) ? this.attackMs : this.releaseMs;   // MouthO swaps drawings: cross in ~2 frames, never linger half-way
+        const c = 1 - Math.exp(-dt / tc);
         this.a[k] += (v - this.a[k]) * c; this.b[k] += (this.a[k] - this.b[k]) * c; out[k] = this.b[k];
       }
       return out;
@@ -48,10 +54,16 @@
     surprised: { ...EXPR_BASE, ParamEyeLOpen: 1, ParamEyeROpen: 1, ParamEyeBallForm: -1, ParamBrowLY: .8, ParamBrowRY: .8, ParamMouthOpenY: 1, ParamMouthO: 1, ParamMouthForm: -.1, ParamAngleY: 3.0 }, thinking: { ...EXPR_BASE, ParamEyeLOpen: -.35, ParamEyeROpen: -.35, ParamBrowLY: .75, ParamBrowRY: -.45, ParamBrowLForm: -.35, ParamBrowRForm: .55, ParamEyeBallX: .75, ParamEyeBallY: .8, ParamMouthPout: .55, ParamMouthForm: -.7, ParamAngleX: 6.0, ParamAngleY: -2.0, ParamAngleZ: 4.2 }, wink: { ...EXPR_BASE, ParamEyeLOpen: -1, ParamEyeLSmile: .4, ParamMouthForm: .3 },
     sad: { ...EXPR_BASE, ParamFxTears: 1, ParamFxGloom: .5, ParamBrowLY: .55, ParamBrowRY: .55, ParamBrowLForm: .7, ParamBrowRForm: .7, ParamEyeLOpen: -.3, ParamEyeROpen: -.3, ParamMouthForm: -.7, ParamAngleY: -4.2 }, sigh: { ...EXPR_BASE, ParamEyeLOpen: -.4, ParamEyeROpen: -.4, ParamBrowLY: .2, ParamBrowRY: .2, ParamAngleY: -3.0 }, whisper: { ...EXPR_BASE, ParamEyeLOpen: -.15, ParamEyeROpen: -.15, ParamMouthOpenY: .12, ParamAngleZ: -2.4 }, talk: { ...EXPR_BASE, ParamMouthOpenY: 1, ParamMouthForm: .2 }, blink: { ...EXPR_BASE, ParamEyeLOpen: -1, ParamEyeROpen: -1 }
   };
+  // Layered expression change, the way an animator keys it: eyes/brows lead, the mouth follows, head (and the hood physics it drives) last.
+  // [pattern, delay ms, duration ms]; each layer is its own smoothstep, no global fade. An unknown param moves with the lead layer.
+  const LAYERS = [[/^Param(Eye|Brow|Cheek$|Fx)/, 0, 140], [/^Param(Mouth|CheekPuff)/, 50, 170], [/^Param(Angle|BodyAngle)/, 90, 210]];
+  const layerOf = (k) => Math.max(0, LAYERS.findIndex(([re]) => re.test(k)));
   class ExpressionBlender {
-    constructor(opts) { this.reduced = !!(opts && opts.reduced); this.duration = this.reduced ? 0 : opts && opts.duration || 350; this.current = {}; this.from = {}; this.target = {}; this.started = 0; }
-    set(name, now) { this.from = this.at(now); this.target = EXPR[name] || EXPR.neutral; this.started = now; if (!this.duration) this.from = this.target; }
-    at(now) { const t = this.duration ? ease((now - this.started) / this.duration) : 1, out = {}; for (const k of new Set([...Object.keys(this.from), ...Object.keys(this.target)])) { const thinkingTilt = this.target === EXPR.thinking && (k === 'ParamAngleX' || k === 'ParamAngleZ'); if (!(this.reduced && /^(ParamAngle|ParamBodyAngle)/.test(k) && !thinkingTilt)) out[k] = lerp(this.from[k] || 0, this.target[k] || 0, t); } this.current = out; return out; }
+    constructor(opts) { this.reduced = !!(opts && opts.reduced); this.current = {}; this.from = {}; this.target = {}; this.starts = LAYERS.map(() => -1e9); }
+    // interruptible: the new change starts from the live blended pose; a layer still moving restarts at once (no stall), an idle one waits its stagger
+    set(name, now) { this.from = this.at(now); this.target = EXPR[name] || EXPR.neutral; this.starts = LAYERS.map(([, delay, dur], i) => now < this.starts[i] + dur ? now : now + delay); if (this.reduced) this.from = this.target; }
+    progress(i, now) { return this.reduced ? 1 : ease((now - this.starts[i]) / LAYERS[i][2]); }
+    at(now) { const p = LAYERS.map((_, i) => this.progress(i, now)), out = {}; for (const k of new Set([...Object.keys(this.from), ...Object.keys(this.target)])) { const thinkingTilt = this.target === EXPR.thinking && (k === 'ParamAngleX' || k === 'ParamAngleZ'); if (!(this.reduced && /^(ParamAngle|ParamBodyAngle)/.test(k) && !thinkingTilt)) out[k] = lerp(this.from[k] || 0, this.target[k] || 0, p[layerOf(k)]); } this.current = out; return out; }
   }
   const MOTION = { full: 1, calm: .45, rest: 0 };   // rest = OS prefers-reduced-motion: rest pose + blinks
   class IdleScheduler {
@@ -98,11 +110,12 @@
       const range = RANGES[k] || [-1, 1], blink = k === 'ParamEyeLOpen' || k === 'ParamEyeROpen';
       let v = (idle[k] || 0) + (expr[k] || 0);
       if (blink) v = (idle[k] === undefined ? 1 : idle[k]) * (1 + (expr[k] || 0));
-      if (talking && /^ParamMouth/.test(k)) v = mouth[k] === undefined ? v : lerp(v, mouth[k], clamp(mouthBlend, 0, 1));
-      else if (mouth[k] && /^ParamMouth/.test(k)) v = lerp(v, mouth[k], .35);   // a closed idle mouth (0) must not damp an expression mouth
+      // speech owns the whole mouth: an expression's pout / O left under a talking mouth drew a second mouth. Silent, the expression owns it.
+      if (talking && /^ParamMouth/.test(k)) v = lerp(v, mouth[k] || 0, clamp(mouthBlend, 0, 1));
+      if (k === 'ParamMouthO') v = sharpO(v);
       out[k] = clamp(override[k] === undefined ? v : override[k], range[0], range[1]);
     }
     return out;
   }
-  return { VOWELS, EXPR, MOTION, mouthParams, MouthFilter, ExpressionBlender, IdleScheduler, compose, RANGES };
+  return { VOWELS, EXPR, LAYERS, MOTION, lipGain, mouthParams, MouthFilter, ExpressionBlender, IdleScheduler, compose, RANGES };
 });

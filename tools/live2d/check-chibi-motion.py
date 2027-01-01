@@ -284,9 +284,11 @@ def check_model(page, model, out):
                 page.evaluate("L2D.setEmotion('laugh')")
                 page.wait_for_timeout(370)
             page.evaluate("target => L2D.setEmotion(target)", target)
-            for ms in [0, 100, 200, 350]:
+            prev_ms = 0
+            for ms in [0, 50, 100, 200, 350]:
                 if ms:
-                    page.wait_for_timeout(ms - (0 if ms == 100 else (100 if ms == 200 else 200)))
+                    page.wait_for_timeout(ms - prev_ms)
+                prev_ms = ms
                 page.screenshot(path=str(out / f"expression-{start}-{target}-{ms}.png"))
             page.evaluate("L2D.setEmotion('neutral')")
             page.wait_for_timeout(370)

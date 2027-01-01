@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { EXPR, mouthParams, MouthFilter, ExpressionBlender, IdleScheduler, compose } = require('../live2d-driver.js');
+const { EXPR, LAYERS, lipGain, mouthParams, MouthFilter, ExpressionBlender, IdleScheduler, compose } = require('../live2d-driver.js');
 
 test('expression table covers the chat emotion set and authored talk target', () => {
   for (const name of ['neutral', 'happy', 'joy', 'laugh', 'tsundere', 'smug', 'teasing', 'embarrassed', 'pout', 'angry', 'surprised', 'thinking', 'wink', 'sad', 'sigh', 'whisper', 'talk', 'blink']) assert.ok(EXPR[name], name);
@@ -52,7 +52,9 @@ test('lipsync shapes map to distinct vowel tuples and drive the O mouth', () => 
   assert.ok(tuple('I')[1] > .6 && tuple('U')[1] < -.6, 'I spreads, U rounds');
   const p = mouthParams({ weights: { A: 1 }, open: .25 });
   assert.deepEqual(p, { ParamMouthOpenY: .25, ParamMouthForm: .025 });   // Form follows sqrt(gain): a quiet syllable keeps its lip shape
-  for (const v of vowels) assert.ok(tuple(v)[0] >= .55, `${v} opens enough to read at a glance`);
+  for (const v of vowels) assert.ok(tuple(v)[0] >= .5, `${v} opens enough to read at a glance`);
+  // the rig's open mouth barely bends with Form, so the open/spread mouths must differ in height and the round ones in size
+  assert.ok(tuple('A')[0] - tuple('E')[0] >= .3 && tuple('E')[0] - tuple('I')[0] >= .19 && tuple('O')[0] - tuple('U')[0] >= .3);
 });
 
 test('a fade to or from closed ramps the opening instead of jumping to the full shape', () => {
@@ -196,7 +198,43 @@ test('calm (ds SAFE) stays alive: full breath, damped sway; full mode sways visi
   assert.equal(new IdleScheduler({ reduced: true }).motion, 'rest');
 });
 
-test('a closed idle mouth does not damp an expression mouth; an open tail still blends', () => {
+test('silent, the expression owns the mouth; talking, speech owns all of it (no pout or O left under the talking mouth)', () => {
   assert.equal(compose({ expr: { ParamMouthOpenY: .8 }, mouth: { ParamMouthOpenY: 0 } }).ParamMouthOpenY, .8);
-  assert.ok(Math.abs(compose({ expr: { ParamMouthOpenY: .8 }, mouth: { ParamMouthOpenY: .2 } }).ParamMouthOpenY - .59) < 1e-9);
+  assert.equal(compose({ expr: { ParamMouthOpenY: .8 }, mouth: { ParamMouthOpenY: .2 } }).ParamMouthOpenY, .8);
+  const talk = compose({ expr: EXPR.thinking, mouth: mouthParams({ weights: { A: 1 }, open: 1 }), talking: true, mouthBlend: 1 });
+  assert.equal(talk.ParamMouthPout, 0); assert.equal(talk.ParamMouthOpenY, 1);
+});
+
+test('MouthO never sits half-way (the rig draws both mouths there), through speech, hand-over and expression fades', () => {
+  for (let t = 0; t <= 1; t += .05) {
+    const o = mouthParams({ weights: { A: 1 - t, O: t }, open: .6 }, { hasMouthO: true }).ParamMouthO;
+    assert.ok(o <= .02 || o >= .98 || Math.abs(t - .5) <= .1, `A->O at ${t.toFixed(2)}: MouthO ${o}`);
+    const hand = compose({ expr: EXPR.surprised, mouth: { ParamMouthOpenY: .5, ParamMouthO: 0 }, talking: true, mouthBlend: t }).ParamMouthO;
+    assert.ok(hand <= .02 || hand >= .98 || Math.abs(t - .5) <= .1, `hand-over ${t.toFixed(2)}: ${hand}`);
+  }
+  const f = new MouthFilter(); f.update({ ParamMouthO: 0 }, 0); let v; for (let t = 16; t <= 48; t += 16) v = f.update({ ParamMouthO: 1 }, t).ParamMouthO;
+  assert.ok(v > .9, `MouthO crosses in ~3 frames (${v.toFixed(2)})`);
+});
+
+test('speech gain tracks the envelope: gated at silence, linear above, no plateau', () => {
+  assert.equal(lipGain(0), 0); assert.equal(lipGain(.01), 0); assert.equal(lipGain(1), 1);
+  const g = [.2, .4, .6, .8, 1].map(lipGain), d = g.slice(1).map((x, i) => x - g[i]);
+  for (const x of d) assert.ok(Math.abs(x - .11) < 1e-9, `even steps ${d}`);   // env .2 -> 1 spans .56 -> 1 (was .81 -> 1)
+  assert.equal(mouthParams({ weights: { A: 1 }, env: .5, open: 1 }).ParamMouthOpenY, lipGain(.5), 'env wins over open');
+});
+
+test('layered expression change: eyes/brows lead, mouth follows, head last; each 120-220 ms; interruptible without a jump', () => {
+  for (const [, , dur] of LAYERS) assert.ok(dur >= 120 && dur <= 220);
+  const b = new ExpressionBlender(); b.set('laugh', 0);
+  const share = (t, k) => b.at(t)[k] / EXPR.laugh[k];
+  assert.ok(share(50, 'ParamEyeLSmile') > .2 && share(50, 'ParamMouthOpenY') === 0 && share(50, 'ParamAngleY') === 0, 'at 50 ms only the eyes move');
+  assert.ok(share(100, 'ParamEyeLSmile') > share(100, 'ParamMouthOpenY') && share(100, 'ParamMouthOpenY') > share(100, 'ParamAngleY'));
+  assert.ok(share(200, 'ParamEyeLSmile') === 1 && share(200, 'ParamMouthOpenY') > .9 && share(200, 'ParamAngleY') < .7);
+  assert.equal(share(300, 'ParamAngleY'), 1);
+  // interrupt mid-transition: the pose is continuous and every layer already in motion keeps going at once
+  b.set('neutral', 0); b.set('laugh', 0); const before = b.at(120); b.set('thinking', 120);
+  let prev = b.at(120); for (const k of Object.keys(before)) assert.ok(Math.abs(prev[k] - before[k]) < 1e-9, k);
+  for (let t = 136; t <= 500; t += 16) { const cur = b.at(t); for (const k of Object.keys(cur)) assert.ok(Math.abs(cur[k] - prev[k]) <= Math.abs(EXPR.laugh[k] - EXPR.thinking[k]) * .2 + 1e-9, `${k} at ${t}`); prev = cur; }
+  assert.equal(prev.ParamAngleZ, EXPR.thinking.ParamAngleZ);
+  assert.ok(b.at(136).ParamAngleY !== before.ParamAngleY, 'a moving head layer does not stall for its stagger');
 });

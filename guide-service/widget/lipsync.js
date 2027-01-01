@@ -303,7 +303,7 @@
       if (shown(this.to)) weights[this.to] += wB;
       const lvl = red ? 0 : this.vw;
       return {
-        patch: easeInOut(this.patch), weights, open: this.vw, active: this.patch > 0,
+        patch: easeInOut(this.patch), weights, open: this.vw, env: this.env, active: this.patch > 0,
         scaleY: red ? 1 : lerp(1, lerp(o.scaleYMin, 1, this.env), lvl) , jawPx: red ? 0 : o.jawPx * lvl, from: this.from, to: this.to, p: this.p,
       };
     }

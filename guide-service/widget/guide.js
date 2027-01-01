@@ -536,7 +536,7 @@ button[data-rec=true] .rec{display:inline-block;animation:pulse 1s infinite}
       const state = ls.update(t, now, amp); this.applyMouth(state);
       if (this.live2d) {   // Live2D wants shape shares (closed included) plus a gain; the sprite weights already carry the gain
         const e = this.L.easeInOut(state.p), w = { [state.from]: 1 - e }; w[state.to] = (w[state.to] || 0) + e;
-        this.live2d.setLipState({ weights: w, open: state.open, active: state.active, patch: state.patch });
+        this.live2d.setLipState({ weights: w, env: state.env, open: state.open, active: state.active, patch: state.patch });   // env: the rig's opening follows the envelope (driver lipGain)
       }
     }
 
