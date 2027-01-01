@@ -105,9 +105,9 @@ L, cut = sys.argv[1], int(sys.argv[2])
 d = json.load(open(f"{L}/layers.json"))
 if d["frame"] != [2560, 2560]:
     raise SystemExit(f"expected the chibi head pass at 2560x2560, got {d['frame']}")
-for n in ("legwear", "footwear", "bottomwear"):
+for n in ("legwear", "footwear"):
     os.remove(f"{L}/parts/{n}.png")
-d["order"] = [n for n in d["order"] if n not in ("legwear", "footwear", "bottomwear")]
+d["order"] = [n for n in d["order"] if n not in ("legwear", "footwear")]
 for f in glob.glob(f"{L}/parts/*.png"):   # @head crops keep their size; sharp.json anchors are top-left, so a bottom crop keeps them
     im = Image.open(f)
     if im.size == (2560, 2560):
@@ -184,7 +184,7 @@ parts() {
 
 build() {
   apply_kit_patches
-  if [ "$POSE" = chibi ] || [ "$POSE" = chibi-cowboy ]; then TAMSIN_CHIBI_HEAD_DAMP=1 k build "$CH"; else k build "$CH"; fi
+  if [ "$POSE" = chibi-cowboy ]; then TAMSIN_CHIBI_HEAD_DAMP=1 TAMSIN_NO_LEGS=1 k build "$CH"; elif [ "$POSE" = chibi ]; then TAMSIN_CHIBI_HEAD_DAMP=1 k build "$CH"; else k build "$CH"; fi
 }
 
 install() {

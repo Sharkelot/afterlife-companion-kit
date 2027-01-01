@@ -1,5 +1,5 @@
 diff --git a/scripts/rig.py b/scripts/rig.py
-index 1bccfed..133388a 100644
+index 1bccfed..0eefaaa 100644
 --- a/scripts/rig.py
 +++ b/scripts/rig.py
 @@ -84,6 +84,10 @@ ROLES = {
@@ -13,7 +13,7 @@ index 1bccfed..133388a 100644
  # Opening her mouth, as her eyes shut (see SQUINT): her closed line stays solid while her drawn open
  # mouth starts as a slit hanging from its top edge, and the two swap over the first tenth of the
  # way; from there the open mouth is solid and grows down to its full height, its top edge (her upper
-@@ -385,6 +388,7 @@ STRAIGHT = 0.5  # degrees: a head this near upright is left as drawn
+@@ -385,6 +389,7 @@ STRAIGHT = 0.5  # degrees: a head this near upright is left as drawn
  ARM_OUT, ARM_IN = 35.0, 10.0  # degrees at the shoulder at a full ParamArm?A, away from her and in
  ELBOW_OUT, ELBOW_IN = 70.0, 80.0  # degrees at the elbow at a full ParamArm?B, away from her and in
  ELBOW_BAND = 0.07  # the bend spreads this far each side of the elbow, in arm lengths
@@ -21,7 +21,7 @@ index 1bccfed..133388a 100644
  SWING_KEYS = (-10, -5, 0, 2.5, 5, 7.5, 10)
  BEND_KEYS = (-10, -8, -6, -4, -2, -0.5, 0, 2, 4, 6, 8, 10)
  ARM_ROLES = {"L": (SemanticRole.arm_l, SemanticRole.hand_l), "R": (SemanticRole.arm_r, SemanticRole.hand_r)}
-@@ -900,6 +904,8 @@ def turn_parts(rig, fig, reach):
+@@ -900,6 +905,8 @@ def turn_parts(rig, fig, reach):
          elif kind in ("face", "hair"):
              centre, side = middle, 0
          slide, less, toward, away, up, down = TURNS[kind]
@@ -30,7 +30,7 @@ index 1bccfed..133388a 100644
          iris = role.value.startswith("pupil") and reach
 
          def turn(a, x, y, centre=centre, side=side, slide=slide, less=less, toward=toward, away=away, iris=iris):
-@@ -935,34 +941,45 @@ def body_move(fig, param_id, a, x, y):
+@@ -935,34 +942,45 @@ def body_move(fig, param_id, a, x, y):
 
 
  class Arm:
@@ -86,7 +86,7 @@ index 1bccfed..133388a 100644
 
      def in_front(self, part, values):
          """Whether her forearm is in front of her clothes."""
-@@ -970,6 +987,18 @@ class Arm:
+@@ -970,6 +988,18 @@ class Arm:
 
      def pieces(self, mesh):
          """The mesh's triangles above the elbow, and from the elbow down."""
@@ -105,7 +105,7 @@ index 1bccfed..133388a 100644
          lower = [self.below_elbow([mesh.vertices[i] for i in t]) for t in mesh.triangles]
          return ([tuple(t) for t, low in zip(mesh.triangles, lower) if not low],
                  [tuple(t) for t, low in zip(mesh.triangles, lower) if low])
-@@ -980,10 +1009,15 @@ class Leg:
+@@ -980,10 +1010,15 @@ class Leg:
 
      def __init__(self, rig, fig, letter):
          self.bend = by_id(rig, f"ParamLeg{letter}B")
@@ -121,7 +121,7 @@ index 1bccfed..133388a 100644
          x0, _, x1, _ = box([v for _, m in self.parts for v in m.vertices])
          self.side = 1 if (x0 + x1) / 2 >= fig.middle else -1
          self.sway = by_id(rig, "ParamBodyAngleX")
-@@ -996,6 +1030,7 @@ class Leg:
+@@ -996,6 +1031,7 @@ class Leg:
          for part, mesh in self.parts:
              write_moves(rig, self.bend.id, part, mesh,
                          lambda a, x, y: (-self.side * a * (KNEE_IN if a > 0 else KNEE_OUT) * knee(y), 0.0))
@@ -129,7 +129,7 @@ index 1bccfed..133388a 100644
              if self.sway:  # on top of the body's own sway, which every part gets from its warp deformer
                  write_moves(rig, self.sway.id, part, mesh,
                              lambda a, x, y: (-self.side * abs(a) * SWAY_KNEE * KNEE_IN * knee(y) * (self.side * a < 0), 0.0))
-@@ -1102,7 +1137,11 @@ def patches_follow(rig, fig):
+@@ -1102,7 +1138,11 @@ def patches_follow(rig, fig):
 
  def pose_rig(rig, fig):
      """Rewrite how she moves in the rig. Returns what the .moc3 writer needs besides the rig."""
@@ -142,7 +142,17 @@ index 1bccfed..133388a 100644
      clear_moves(rig, lambda pid: pid.startswith("ParamCloth"),
                  [(p, m) for p, m in fig.drawn if LAYER_OF.get(p.id) in STILL])
      reach, masks = look(rig, fig)
-@@ -1212,7 +1251,7 @@ def rig_to_moc3(rig, *, atlas_uv=None, log=print):
+@@ -1122,6 +1162,9 @@ def pose_rig(rig, fig):
+     bounce(rig, fig, arms + legs)
+     for line in patches_follow(rig, fig):
+         print(line)
++    if os.environ.get("TAMSIN_NO_LEGS") == "1":  # a waist-up framing: nothing of hers bends as a leg
++        clear_moves(rig, lambda pid: pid.startswith("ParamLeg"), fig.drawn)
++        legs = []
+     print(f"body: her feet at {fig.feet:.3f}, knees {fig.knee:.3f}, hips {fig.hips:.3f}, neck "
+           f"{fig.feet + fig.tall:.3f}; {len(arms)} arms that bend, {len(legs)} legs that bend; "
+           f"irises go {', '.join(f'{way} {far:.4f}' for way, far in reach.items())}")
+@@ -1212,7 +1255,7 @@ def rig_to_moc3(rig, *, atlas_uv=None, log=print):
          limb = limb_of.get(part.id)
          arm = limb if isinstance(limb, Arm) else None
          mine = [p for p in rig.parameters
