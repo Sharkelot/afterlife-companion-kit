@@ -72,7 +72,7 @@ test('expression fades monotonically to its target and wink closes one eye', () 
   assert.equal(wink.ParamEyeLOpen, -1); assert.equal(wink.ParamEyeROpen || 0, 0);
 });
 
-test('idle blink timing is seeded and reduced motion holds sway, gaze and breath at rest', () => {
+test('idle blink timing is seeded and reduced motion holds sway, gaze, arms and breath at rest', () => {
   const idle = new IdleScheduler({ rng: () => 0 });
   assert.equal(idle.update(0).ParamBreath !== undefined, true);
   assert.equal(idle.update(2499).ParamEyeLOpen, undefined);
@@ -80,7 +80,7 @@ test('idle blink timing is seeded and reduced motion holds sway, gaze and breath
   assert.ok(idle.update(2535).ParamEyeLOpen < 1);
   const reduced = new IdleScheduler({ reduced: true, rng: () => 0 });
   const pose = reduced.update(0);
-  for (const k of ['ParamBreath', 'ParamAngleX', 'ParamAngleY', 'ParamAngleZ', 'ParamBodyAngleX', 'ParamEyeBallX', 'ParamEyeBallY']) assert.equal(pose[k], 0, k);
+  for (const k of ['ParamBreath', 'ParamAngleX', 'ParamAngleY', 'ParamAngleZ', 'ParamBodyAngleX', 'ParamEyeBallX', 'ParamEyeBallY', 'ParamArmLA', 'ParamArmRA']) assert.equal(pose[k], 0, k);
 });
 
 test('switching to reduced motion mid-session writes rest values (the runtime would otherwise keep the last pose)', () => {
@@ -103,6 +103,20 @@ test('composition clamps values, overrides mouth during speech, and remains fram
     const next = compose({ expr: { ParamMouthOpenY: .7 }, mouth, talking: true, mouthBlend: t, params }).ParamMouthOpenY;
     assert.ok(Math.abs(next - previous) <= .2, `${previous} -> ${next}`); previous = next;
   }
+});
+
+test('explicit overrides clamp to rig bounds, win over all composed values, and ignore unknown IDs', () => {
+  const params = new Set(['ParamArmLA', 'ParamHairFront', 'ParamMouthOpenY']);
+  assert.deepEqual(compose({ idle: { ParamArmLA: 1 }, expr: { ParamArmLA: 2 }, mouth: { ParamMouthOpenY: 1 }, talking: true, override: { ParamArmLA: 40, ParamHairFront: 2, ParamMouthOpenY: -3, ParamNoSuchThing: 2 }, params }), { ParamArmLA: 10, ParamHairFront: 1, ParamMouthOpenY: 0 });
+  assert.deepEqual(compose({ override: { ParamArmLB: 4, ParamUnknown: 1 }, params: new Set(['ParamArmLA']) }), {});
+});
+
+test('idle arm sway is small, counter-phase, and motion-scaled', () => {
+  const full = new IdleScheduler({ motion: 'full' }).update(2500), calm = new IdleScheduler({ motion: 'calm' }).update(2500);
+  assert.ok(Math.abs(full.ParamArmLA) <= 1.5 && Math.abs(full.ParamArmRA) <= 1.5);
+  assert.ok(Math.abs(full.ParamArmLA + full.ParamArmRA) < 1e-9);
+  assert.ok(Math.abs(calm.ParamArmRA - full.ParamArmRA * .45) < 1e-9);
+  assert.equal(new IdleScheduler({ motion: 'rest' }).update(2500).ParamArmLA, 0);
 });
 
 test('calm (ds SAFE) stays alive: full breath, damped sway; full mode sways visibly', () => {

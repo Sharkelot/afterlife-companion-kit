@@ -66,7 +66,7 @@
         else { this.blinkAt = 0; this.nextBlink = now + (this.double ? 150 : 2500 + this.rng() * 3500); this.double = false; }
       }
       if (this.reduced) {   // write rest values: the runtime keeps a parameter's last saved value when it is not written
-        out.ParamBreath = out.ParamAngleX = out.ParamAngleY = out.ParamAngleZ = out.ParamBodyAngleX = out.ParamBodyAngleZ = out.ParamEyeBallX = out.ParamEyeBallY = 0;
+        out.ParamBreath = out.ParamAngleX = out.ParamAngleY = out.ParamAngleZ = out.ParamBodyAngleX = out.ParamBodyAngleZ = out.ParamEyeBallX = out.ParamEyeBallY = out.ParamArmLA = out.ParamArmRA = 0;
         this.lastNow = null; this.gaze = { x: 0, y: 0 };
       } else {
         const dt = this.lastNow === null ? 16 : clamp(now - this.lastNow, 0, 100); this.lastNow = now;
@@ -80,22 +80,25 @@
         out.ParamAngleZ = k * (3.2 * Math.sin(t * .29) + .8 * Math.sin(t * .83));
         out.ParamBodyAngleX = k * (2.6 * Math.sin(t * .21 + .5) + this.gaze.x * 3);
         out.ParamBodyAngleZ = k * 1.6 * Math.sin(t * .17 + 1.3);
+        out.ParamArmLA = k * 1.5 * Math.sin(t * .21 + .5 + Math.PI);
+        out.ParamArmRA = k * 1.5 * Math.sin(t * .21 + .5);
         out.ParamEyeBallX = this.gaze.x * .9; out.ParamEyeBallY = this.gaze.y * .9;
       }
       return out;
     }
   }
-  const RANGES = { ParamEyeLOpen: [0, 1], ParamEyeROpen: [0, 1], ParamEyeLSmile: [0, 1], ParamEyeRSmile: [0, 1], ParamBrowLY: [-1, 1], ParamBrowRY: [-1, 1], ParamBrowLForm: [-1, 1], ParamBrowRForm: [-1, 1], ParamMouthForm: [-1, 1], ParamMouthOpenY: [0, 1], ParamMouthO: [0, 1], ParamMouthPout: [0, 1], ParamCheek: [0, 1], ParamCheekPuff: [0, 1], ParamAngleX: [-30, 30], ParamAngleY: [-30, 30], ParamAngleZ: [-30, 30], ParamBodyAngleX: [-10, 10], ParamBodyAngleY: [-10, 10], ParamBodyAngleZ: [-10, 10], ParamEyeBallX: [-1, 1], ParamEyeBallY: [-1, 1], ParamBreath: [0, 1] };
-  function compose({ idle = {}, expr = {}, mouth = {}, params, talking = false, mouthBlend = 1 } = {}) {
-    const keys = new Set([...Object.keys(idle), ...Object.keys(expr), ...Object.keys(mouth)]), out = {};
+  const RANGES = { ParamEyeLOpen: [0, 1], ParamEyeROpen: [0, 1], ParamEyeLSmile: [0, 1], ParamEyeRSmile: [0, 1], ParamBrowLY: [-1, 1], ParamBrowRY: [-1, 1], ParamBrowLForm: [-1, 1], ParamBrowRForm: [-1, 1], ParamMouthForm: [-1, 1], ParamMouthOpenY: [0, 1], ParamMouthO: [0, 1], ParamMouthPout: [0, 1], ParamCheek: [0, 1], ParamCheekPuff: [0, 1], ParamAngleX: [-30, 30], ParamAngleY: [-30, 30], ParamAngleZ: [-30, 30], ParamBodyAngleX: [-10, 10], ParamBodyAngleY: [-10, 10], ParamBodyAngleZ: [-10, 10], ParamEyeBallX: [-1, 1], ParamEyeBallY: [-1, 1], ParamBreath: [0, 1], ParamArmLA: [-10, 10], ParamArmLB: [-10, 10], ParamArmRA: [-10, 10], ParamArmRB: [-10, 10], ParamLegLB: [-10, 10], ParamLegRB: [-10, 10], ParamEyeBallForm: [-1, 1], ParamHandL: [-10, 10], ParamHandR: [-10, 10], ParamHairFront: [-1, 1], ParamHairFront2: [-1, 1], ParamHairBack: [-1, 1], ParamHairBack2: [-1, 1], ParamHairFrontV: [-1, 1], ParamHairBackV: [-1, 1], ParamSkirtL: [-1, 1], ParamSkirtC: [-1, 1], ParamSkirtR: [-1, 1], ParamSkirtT1: [-1, 1], ParamAcc0: [-1, 1], ParamAcc1: [-1, 1], ParamAcc2: [-1, 1], ParamAcc3: [-1, 1], ParamAcc4: [-1, 1], ParamAcc5: [-1, 1], ParamAcc6: [-1, 1], ParamAcc7: [-1, 1] };
+  function compose({ idle = {}, expr = {}, mouth = {}, override = {}, params, talking = false, mouthBlend = 1 } = {}) {
+    const keys = new Set([...Object.keys(idle), ...Object.keys(expr), ...Object.keys(mouth), ...Object.keys(override)]), out = {};
     for (const k of keys) {
+      if (!RANGES[k]) continue;
       if (params && !params.has(k)) continue;
       const range = RANGES[k] || [-1, 1], blink = k === 'ParamEyeLOpen' || k === 'ParamEyeROpen';
       let v = (idle[k] || 0) + (expr[k] || 0);
       if (blink) v = (idle[k] === undefined ? 1 : idle[k]) * (1 + (expr[k] || 0));
       if (talking && /^ParamMouth/.test(k)) v = mouth[k] === undefined ? v : lerp(v, mouth[k], clamp(mouthBlend, 0, 1));
       else if (mouth[k] !== undefined && /^ParamMouth/.test(k)) v = lerp(v, mouth[k], .35);
-      out[k] = clamp(v, range[0], range[1]);
+      out[k] = clamp(override[k] === undefined ? v : override[k], range[0], range[1]);
     }
     return out;
   }
