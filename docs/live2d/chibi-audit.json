@@ -1,0 +1,611 @@
+{
+  "source_directory": "/home/coreys/Projects/afterlife-guide/concepts-r3/tamsin-chibi",
+  "dimensions_px": [
+    832,
+    1248
+  ],
+  "non_white_rule": "pixel is non-white when any RGB channel is <245",
+  "vertical_thirds_y_ranges": [
+    [
+      0,
+      416
+    ],
+    [
+      416,
+      832
+    ],
+    [
+      832,
+      1248
+    ]
+  ],
+  "pairwise_diff": "mean absolute RGB channel difference, 0..255, whole image and y bands [0,500), [500,900), [900,1248)",
+  "png_count": 15,
+  "files": [
+    {
+      "filename": "blink-s90012.png",
+      "sha256": "a4c1964260a03082276d5cafe29f03ab8970e2863d3d175711e48a92336f7c49",
+      "size": [
+        832,
+        1248
+      ],
+      "mode": "RGB",
+      "non_white_lt_245_fraction": 0.6578073,
+      "bbox_xyxy_exclusive": [
+        48,
+        29,
+        780,
+        1246
+      ],
+      "vertical_thirds_non_white_fraction": [
+        0.5458002,
+        0.80581719,
+        0.6218045
+      ],
+      "pairwise_rgb_mean_abs_diff": {
+        "happy-s90002.png": {
+          "mean_abs_diff": 2.56398,
+          "y_bands_0_500_500_900_900_plus": [
+            4.09573,
+            1.845193,
+            1.189381
+          ]
+        },
+        "neutral-s90001.png": {
+          "mean_abs_diff": 34.520884,
+          "y_bands_0_500_500_900_900_plus": [
+            28.952242,
+            42.3924,
+            33.474086
+          ]
+        }
+      }
+    },
+    {
+      "filename": "hands-out-alpha-s91001.png",
+      "sha256": "b555c0cd1c4a72470059b5a71d7cbc0601690e97b0e54dd21b63a3c63877e533",
+      "size": [
+        832,
+        1248
+      ],
+      "mode": "RGBA",
+      "non_white_lt_245_fraction": 0.66103554,
+      "bbox_xyxy_exclusive": [
+        48,
+        29,
+        780,
+        1248
+      ],
+      "vertical_thirds_non_white_fraction": [
+        0.54914883,
+        0.80983901,
+        0.62411878
+      ],
+      "pairwise_rgb_mean_abs_diff": {
+        "happy-s90002.png": {
+          "mean_abs_diff": 6.70047,
+          "y_bands_0_500_500_900_900_plus": [
+            4.712275,
+            13.50696,
+            1.733522
+          ]
+        },
+        "neutral-s90001.png": {
+          "mean_abs_diff": 35.868698,
+          "y_bands_0_500_500_900_900_plus": [
+            27.508486,
+            48.309539,
+            33.580679
+          ]
+        }
+      }
+    },
+    {
+      "filename": "hands-out-s91001.png",
+      "sha256": "c9ad74c9bd45cbd45913535ae9b7316ca8246ac176c2dafc3d0b06eb2d0289ae",
+      "size": [
+        832,
+        1248
+      ],
+      "mode": "RGB",
+      "non_white_lt_245_fraction": 0.66103554,
+      "bbox_xyxy_exclusive": [
+        48,
+        29,
+        780,
+        1248
+      ],
+      "vertical_thirds_non_white_fraction": [
+        0.54914883,
+        0.80983901,
+        0.62411878
+      ],
+      "pairwise_rgb_mean_abs_diff": {
+        "happy-s90002.png": {
+          "mean_abs_diff": 6.70047,
+          "y_bands_0_500_500_900_900_plus": [
+            4.712275,
+            13.50696,
+            1.733522
+          ]
+        },
+        "neutral-s90001.png": {
+          "mean_abs_diff": 35.868698,
+          "y_bands_0_500_500_900_900_plus": [
+            27.508486,
+            48.309539,
+            33.580679
+          ]
+        }
+      }
+    },
+    {
+      "filename": "hands-out-white-s91001.png",
+      "sha256": "a91510f6d9b08aa73fdcb7bcc65179a4f73d87ed4dfab99188ecfa12b3668268",
+      "size": [
+        832,
+        1248
+      ],
+      "mode": "RGB",
+      "non_white_lt_245_fraction": 0.46668708,
+      "bbox_xyxy_exclusive": [
+        119,
+        30,
+        779,
+        1244
+      ],
+      "vertical_thirds_non_white_fraction": [
+        0.47471917,
+        0.53005674,
+        0.39528534
+      ],
+      "pairwise_rgb_mean_abs_diff": {
+        "happy-s90002.png": {
+          "mean_abs_diff": 27.268847,
+          "y_bands_0_500_500_900_900_plus": [
+            14.544341,
+            42.658076,
+            27.862412
+          ]
+        },
+        "neutral-s90001.png": {
+          "mean_abs_diff": 16.656462,
+          "y_bands_0_500_500_900_900_plus": [
+            18.932525,
+            20.106012,
+            9.421257
+          ]
+        }
+      }
+    },
+    {
+      "filename": "happy-s90002.png",
+      "sha256": "e33ad28bccefe22bfebda6d155c9600f35abe8e94dd3d56de218528bcc381ca4",
+      "size": [
+        832,
+        1248
+      ],
+      "mode": "RGB",
+      "non_white_lt_245_fraction": 0.66028338,
+      "bbox_xyxy_exclusive": [
+        48,
+        29,
+        780,
+        1248
+      ],
+      "vertical_thirds_non_white_fraction": [
+        0.54881079,
+        0.80749295,
+        0.62454639
+      ],
+      "pairwise_rgb_mean_abs_diff": {
+        "happy-s90002.png": {
+          "mean_abs_diff": 0.0,
+          "y_bands_0_500_500_900_900_plus": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "neutral-s90001.png": {
+          "mean_abs_diff": 34.517127,
+          "y_bands_0_500_500_900_900_plus": [
+            28.674086,
+            42.64683,
+            33.567815
+          ]
+        }
+      }
+    },
+    {
+      "filename": "joy-s90003.png",
+      "sha256": "55633fa1470d16620f0369323753b346b5b78f5caa86d4336c78c10f2b20b333",
+      "size": [
+        832,
+        1248
+      ],
+      "mode": "RGB",
+      "non_white_lt_245_fraction": 0.66117519,
+      "bbox_xyxy_exclusive": [
+        48,
+        29,
+        780,
+        1247
+      ],
+      "vertical_thirds_non_white_fraction": [
+        0.55030741,
+        0.80789744,
+        0.62532071
+      ],
+      "pairwise_rgb_mean_abs_diff": {
+        "happy-s90002.png": {
+          "mean_abs_diff": 3.156288,
+          "y_bands_0_500_500_900_900_plus": [
+            5.523587,
+            1.842659,
+            1.264912
+          ]
+        },
+        "neutral-s90001.png": {
+          "mean_abs_diff": 34.445006,
+          "y_bands_0_500_500_900_900_plus": [
+            28.495954,
+            42.460485,
+            33.779302
+          ]
+        }
+      }
+    },
+    {
+      "filename": "laugh-s90006.png",
+      "sha256": "9fb192abc5bba342fecf8430a6f81fdb96157d588e56ebacdc33ea7cd2e244b8",
+      "size": [
+        832,
+        1248
+      ],
+      "mode": "RGB",
+      "non_white_lt_245_fraction": 0.66226347,
+      "bbox_xyxy_exclusive": [
+        48,
+        28,
+        780,
+        1248
+      ],
+      "vertical_thirds_non_white_fraction": [
+        0.5527286,
+        0.80833083,
+        0.62573098
+      ],
+      "pairwise_rgb_mean_abs_diff": {
+        "happy-s90002.png": {
+          "mean_abs_diff": 5.359078,
+          "y_bands_0_500_500_900_900_plus": [
+            10.312011,
+            2.765784,
+            1.223593
+          ]
+        },
+        "neutral-s90001.png": {
+          "mean_abs_diff": 35.63913,
+          "y_bands_0_500_500_900_900_plus": [
+            32.00969,
+            42.038265,
+            33.498515
+          ]
+        }
+      }
+    },
+    {
+      "filename": "neutral-s90001.png",
+      "sha256": "c7f4e45750013a11b859626a4ad20aa544def633587fd9efb7b78517b4e60cca",
+      "size": [
+        832,
+        1248
+      ],
+      "mode": "RGB",
+      "non_white_lt_245_fraction": 0.44208715,
+      "bbox_xyxy_exclusive": [
+        119,
+        39,
+        781,
+        1244
+      ],
+      "vertical_thirds_non_white_fraction": [
+        0.45196353,
+        0.52055115,
+        0.35374676
+      ],
+      "pairwise_rgb_mean_abs_diff": {
+        "happy-s90002.png": {
+          "mean_abs_diff": 34.517127,
+          "y_bands_0_500_500_900_900_plus": [
+            28.674086,
+            42.64683,
+            33.567815
+          ]
+        },
+        "neutral-s90001.png": {
+          "mean_abs_diff": 0.0,
+          "y_bands_0_500_500_900_900_plus": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      }
+    },
+    {
+      "filename": "pout-s90005.png",
+      "sha256": "516d7a39d5aec0bda2fcbd85e19dab894524e625c6f84eeff57e59b767ea4e6c",
+      "size": [
+        832,
+        1248
+      ],
+      "mode": "RGB",
+      "non_white_lt_245_fraction": 0.66037391,
+      "bbox_xyxy_exclusive": [
+        48,
+        29,
+        780,
+        1247
+      ],
+      "vertical_thirds_non_white_fraction": [
+        0.54764932,
+        0.8083106,
+        0.6251618
+      ],
+      "pairwise_rgb_mean_abs_diff": {
+        "happy-s90002.png": {
+          "mean_abs_diff": 2.944485,
+          "y_bands_0_500_500_900_900_plus": [
+            5.020069,
+            1.812637,
+            1.263299
+          ]
+        },
+        "neutral-s90001.png": {
+          "mean_abs_diff": 34.185603,
+          "y_bands_0_500_500_900_900_plus": [
+            27.811315,
+            42.585282,
+            33.68926
+          ]
+        }
+      }
+    },
+    {
+      "filename": "sad-s90010.png",
+      "sha256": "2da9693b915266b77770954bcc28b6842da03e47acf7400d8b47d4ce6fc609bb",
+      "size": [
+        832,
+        1248
+      ],
+      "mode": "RGB",
+      "non_white_lt_245_fraction": 0.65934245,
+      "bbox_xyxy_exclusive": [
+        48,
+        29,
+        780,
+        1247
+      ],
+      "vertical_thirds_non_white_fraction": [
+        0.54636938,
+        0.8072907,
+        0.62436726
+      ],
+      "pairwise_rgb_mean_abs_diff": {
+        "happy-s90002.png": {
+          "mean_abs_diff": 2.975573,
+          "y_bands_0_500_500_900_900_plus": [
+            5.079024,
+            1.934082,
+            1.150491
+          ]
+        },
+        "neutral-s90001.png": {
+          "mean_abs_diff": 34.054593,
+          "y_bands_0_500_500_900_900_plus": [
+            27.920161,
+            42.248299,
+            33.450379
+          ]
+        }
+      }
+    },
+    {
+      "filename": "smirk-s90004.png",
+      "sha256": "9018913907d122c5c1620cd1c04a793952166ba6a97618544cda960ae4ad4b43",
+      "size": [
+        832,
+        1248
+      ],
+      "mode": "RGB",
+      "non_white_lt_245_fraction": 0.6585508,
+      "bbox_xyxy_exclusive": [
+        48,
+        29,
+        780,
+        1248
+      ],
+      "vertical_thirds_non_white_fraction": [
+        0.54508945,
+        0.80675331,
+        0.62380963
+      ],
+      "pairwise_rgb_mean_abs_diff": {
+        "happy-s90002.png": {
+          "mean_abs_diff": 2.796268,
+          "y_bands_0_500_500_900_900_plus": [
+            4.793972,
+            1.668825,
+            1.221915
+          ]
+        },
+        "neutral-s90001.png": {
+          "mean_abs_diff": 34.118529,
+          "y_bands_0_500_500_900_900_plus": [
+            28.0145,
+            42.316412,
+            33.46583
+          ]
+        }
+      }
+    },
+    {
+      "filename": "surprised-s90007.png",
+      "sha256": "0659401f2a649aa71f3113919b6e2ab656216877717d8431c836b8abf9e539fc",
+      "size": [
+        832,
+        1248
+      ],
+      "mode": "RGB",
+      "non_white_lt_245_fraction": 0.65970264,
+      "bbox_xyxy_exclusive": [
+        48,
+        29,
+        780,
+        1248
+      ],
+      "vertical_thirds_non_white_fraction": [
+        0.545023,
+        0.80795234,
+        0.62613258
+      ],
+      "pairwise_rgb_mean_abs_diff": {
+        "happy-s90002.png": {
+          "mean_abs_diff": 3.208397,
+          "y_bands_0_500_500_900_900_plus": [
+            5.550978,
+            1.969257,
+            1.266918
+          ]
+        },
+        "neutral-s90001.png": {
+          "mean_abs_diff": 34.437461,
+          "y_bands_0_500_500_900_900_plus": [
+            28.443898,
+            42.523725,
+            33.754345
+          ]
+        }
+      }
+    },
+    {
+      "filename": "talk-s90011.png",
+      "sha256": "f4769c07a7b2163e510593efa287bfd3dabe6c457c9bb4b4418199a6678bb9d3",
+      "size": [
+        832,
+        1248
+      ],
+      "mode": "RGB",
+      "non_white_lt_245_fraction": 0.65611998,
+      "bbox_xyxy_exclusive": [
+        49,
+        29,
+        780,
+        1247
+      ],
+      "vertical_thirds_non_white_fraction": [
+        0.54149813,
+        0.80384673,
+        0.62301509
+      ],
+      "pairwise_rgb_mean_abs_diff": {
+        "happy-s90002.png": {
+          "mean_abs_diff": 3.544789,
+          "y_bands_0_500_500_900_900_plus": [
+            5.695974,
+            2.51398,
+            1.638843
+          ]
+        },
+        "neutral-s90001.png": {
+          "mean_abs_diff": 34.185209,
+          "y_bands_0_500_500_900_900_plus": [
+            28.364397,
+            42.275692,
+            33.249041
+          ]
+        }
+      }
+    },
+    {
+      "filename": "thinking-s90009.png",
+      "sha256": "bbfcdca7c79d941a2729f66a4cd558de8ffc9a27eef7acdffddb78fe2946263f",
+      "size": [
+        832,
+        1248
+      ],
+      "mode": "RGB",
+      "non_white_lt_245_fraction": 0.66292221,
+      "bbox_xyxy_exclusive": [
+        48,
+        29,
+        778,
+        1247
+      ],
+      "vertical_thirds_non_white_fraction": [
+        0.55156134,
+        0.81130963,
+        0.62589566
+      ],
+      "pairwise_rgb_mean_abs_diff": {
+        "happy-s90002.png": {
+          "mean_abs_diff": 7.173625,
+          "y_bands_0_500_500_900_900_plus": [
+            7.815893,
+            11.201864,
+            1.620668
+          ]
+        },
+        "neutral-s90001.png": {
+          "mean_abs_diff": 36.421834,
+          "y_bands_0_500_500_900_900_plus": [
+            28.980358,
+            48.364936,
+            33.385905
+          ]
+        }
+      }
+    },
+    {
+      "filename": "wink-s90008.png",
+      "sha256": "83cd12c6342d5f0d7318ca981805b41cd71d0a792e040afcca80f3d13b0931e1",
+      "size": [
+        832,
+        1248
+      ],
+      "mode": "RGB",
+      "non_white_lt_245_fraction": 0.65726894,
+      "bbox_xyxy_exclusive": [
+        48,
+        29,
+        780,
+        1248
+      ],
+      "vertical_thirds_non_white_fraction": [
+        0.54403199,
+        0.80462683,
+        0.623148
+      ],
+      "pairwise_rgb_mean_abs_diff": {
+        "happy-s90002.png": {
+          "mean_abs_diff": 2.87559,
+          "y_bands_0_500_500_900_900_plus": [
+            3.964692,
+            2.541996,
+            1.694229
+          ]
+        },
+        "neutral-s90001.png": {
+          "mean_abs_diff": 33.809534,
+          "y_bands_0_500_500_900_900_plus": [
+            27.787034,
+            42.029123,
+            33.01475
+          ]
+        }
+      }
+    }
+  ]
+}
