@@ -45,17 +45,48 @@ ImageDraw.Draw(shell_region).polygon(
 rim_region = Image.new("L", source.size)
 ImageDraw.Draw(rim_region).polygon(
     [
-        (205, 185),
-        (300, 145),
-        (405, 160),
-        (510, 205),
-        (555, 260),
-        (525, 330),
-        (450, 340),
-        (355, 320),
-        (275, 350),
-        (210, 320),
-        (185, 260),
+        (210, 195),
+        (265, 140),
+        (340, 128),
+        (430, 155),
+        (520, 205),
+        (565, 265),
+        (535, 335),
+        (450, 350),
+        (355, 330),
+        (275, 360),
+        (205, 335),
+        (170, 270),
+    ],
+    fill=255,
+)
+pink_sides = Image.new("L", source.size)
+ImageDraw.Draw(pink_sides).polygon(
+    [(150, 335), (245, 320), (300, 390), (315, 485), (280, 555), (190, 545), (150, 475)], fill=255
+)
+ImageDraw.Draw(pink_sides).polygon(
+    [(515, 320), (615, 330), (655, 410), (640, 500), (585, 555), (520, 520), (500, 420)], fill=255
+)
+fin_region = Image.new("L", source.size)
+ImageDraw.Draw(fin_region).polygon([(630, 230), (740, 275), (780, 360), (735, 430), (660, 390), (620, 325)], fill=255)
+opening_region = Image.new("L", source.size)
+ImageDraw.Draw(opening_region).polygon(
+    [
+        (165, 305),
+        (245, 285),
+        (320, 365),
+        (370, 410),
+        (450, 405),
+        (520, 365),
+        (585, 300),
+        (645, 315),
+        (650, 485),
+        (595, 555),
+        (525, 585),
+        (445, 580),
+        (345, 565),
+        (260, 530),
+        (195, 465),
     ],
     fill=255,
 )
@@ -70,17 +101,27 @@ r, g, b = rgb.transpose(2, 0, 1)
 alpha = rgba[..., 3] > 32
 shell = np.asarray(shell_region) > 0
 rim = np.asarray(rim_region) > 0
+fin = np.asarray(fin_region) > 0
+opening = np.asarray(opening_region) > 0
+pink_sides = np.asarray(pink_sides) > 0
 eyes = np.asarray(eyes_region) > 0
 # Teal/cyan shell pixels retain the fin and hood silhouette; hood-eye islands are added by region.
 teal = (g > r * 1.35) & (b > r * 1.45) & (g > 65) & (b > 75)
 shell_mask = alpha & ((shell & teal) | eyes)
+fin_mask = shell_mask & fin
+shell_mask &= ~fin
 # The front band is color-defined inside its source region: teeth, pink/cyan trim and dark-blue edging.
 mx, mn = rgb.max(axis=2), rgb.min(axis=2)
 sat = mx - mn
 teeth = (mx > 170) & (sat < 90)
 cyan = (g > r * 1.25) & (b > r * 1.3) & (g > 75) & (b > 85)
 pink = (r > g * 1.18) & (b > g * 1.12) & (r > 80)
-front_mask = alpha & rim & (teeth | cyan | pink)
+yy = np.indices(alpha.shape)[0]
+tooth_holes = rim & teeth & (yy < 285)
+rgba[..., 3] = np.where(tooth_holes, 255, rgba[..., 3]).astype(np.uint8)
+alpha = rgba[..., 3] > 32
+front_mask = alpha & rim & ((teeth & (yy < 285)) | cyan | pink)
+underlayer_mask = alpha & (opening | pink_sides) & (r > 110) & (r > 1.4 * g) & (b > 1.1 * g)
 
 
 def frame_layer(mask):
@@ -93,10 +134,35 @@ def frame_layer(mask):
     return out
 
 
-if int(shell_mask.sum()) < 10000 or int(front_mask.sum()) < 1000:
-    raise SystemExit(f"tamsin-chibi: hood masks too small (shell={int(shell_mask.sum())}, rim={int(front_mask.sum())})")
-for name, mask in (("headwear", shell_mask), ("headwear_front", front_mask)):
+if int(shell_mask.sum()) < 10000 or int(front_mask.sum()) < 1000 or int(underlayer_mask.sum()) < 1000:
+    raise SystemExit(
+        f"tamsin-chibi: masks too small (shell={int(shell_mask.sum())}, front={int(front_mask.sum())}, "
+        f"pink={int(underlayer_mask.sum())})"
+    )
+for name, mask in (
+    ("headwear", shell_mask),
+    ("hood fin", fin_mask),
+    ("hair_side", underlayer_mask),
+    ("headwear_front", front_mask),
+):
     frame_layer(mask).save(parts / f"{name}.png", optimize=True)
+
+# The moving sleeve uncovers its shoulder at the maximum elbow bend; keep its source pixels under
+# the static torso only at the sleeve roots, where the overlap hides them at rest.
+hand_path, top_path = parts / "handwear.png", parts / "topwear.png"
+if hand_path.exists() and top_path.exists():
+    hand = Image.open(hand_path).convert("RGBA")
+    top = Image.open(top_path).convert("RGBA")
+    bounds = hand.getchannel("A").getbbox()
+    if bounds:
+        x0, y0, x1, y1 = bounds
+        root_alpha = np.zeros((hand.height, hand.width), dtype=np.uint8)
+        edge = y0 + round((y1 - y0) * 0.16)
+        root_alpha[y0:edge, x0:x1] = np.asarray(hand.getchannel("A"))[y0:edge, x0:x1]
+        underfill = hand.copy()
+        underfill.putalpha(Image.fromarray(root_alpha, "L"))
+        top.alpha_composite(underfill)
+        top.save(top_path, optimize=True)
 
 # Do not leave a duplicate fringe or face feature underneath the reconstructed front band.
 cutout = frame_layer(front_mask).getchannel("A")
@@ -109,18 +175,22 @@ for name in ("front hair", "face"):
     layer[..., 3] = np.where(cut > 0, 0, layer[..., 3]).astype(np.uint8)
     Image.fromarray(layer).save(path, optimize=True)
 
-order = [name for name in info["order"] if name not in {"headwear", "headwear_front", "back hair"}]
+order = [
+    name for name in info["order"] if name not in {"headwear", "headwear_front", "back hair", "hood fin", "hair_side"}
+]
 head_index = order.index("face")
 order.insert(head_index, "headwear")
+order.insert(head_index + 1, "hood fin")
 hair_index = order.index("front hair") + 1
-order.insert(hair_index, "headwear_front")
+order.insert(hair_index, "hair_side")
+order.insert(hair_index + 1, "headwear_front")
 info["order"] = order
 (parts / "back hair.png").unlink(missing_ok=True)
 info.setdefault("changes", []).append(
-    "2026-12-31: rebuilt hood shell/eyes and front teeth/goggles from source color regions; dropped mis-split back hair"
+    "2026-12-31: rebuilt hood shell/fin/teeth/goggles and pink side-hair underlayer from source masks"
 )
 info_path.write_text(json.dumps(info, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 print(
-    f"tamsin-chibi: source hood recovered (shell={int(shell_mask.sum())}, front={int(front_mask.sum())});",
-    "back hair dropped",
+    f"tamsin-chibi: source masks recovered (shell={int(shell_mask.sum())}, fin={int(fin_mask.sum())}, "
+    f"front={int(front_mask.sum())}, pink={int(underlayer_mask.sum())})",
 )

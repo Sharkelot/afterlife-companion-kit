@@ -14,7 +14,7 @@ WORK=${L2D_WORK:-$HOME/.cache/l2d-work}       # kit project: layers, out/ (rebui
 KIT=$SRC/live2d
 COMFY_URL=${COMFY_URL:-http://127.0.0.1:8188}
 POSE=${POSE:-full}
-MOUTH_SIZE=${MOUTH_SIZE:-1}                   # open + O mouth size (1.4 = live2d-cowboy-bigmouth candidate, 2026-12-12)
+MOUTH_SIZE=${MOUTH_SIZE:-$([ "$POSE" = chibi ] && echo 1.4 || echo 1)}
 CH=tamsin; [ "$POSE" = full ] || CH=tamsin-$POSE   # the pinned kit only knows the poses full/working: a framing is its own character
 k() { (cd "$WORK" && python3 "$KIT/live2d.py" "$@"); }
 
@@ -151,7 +151,10 @@ parts() {
   k parts mouth-pout $CH
 }
 
-build() { apply_kit_patches; k build "$CH"; }
+build() {
+  apply_kit_patches
+  if [ "$POSE" = chibi ]; then TAMSIN_CHIBI_HEAD_DAMP=1 k build "$CH"; else k build "$CH"; fi
+}
 
 install() {
   dst=$REPO/guide-service/widget/avatars/tamsin/live2d; [ "$POSE" = full ] || dst=$dst-$POSE
