@@ -1,10 +1,10 @@
 {
  "Version": 3,
  "Meta": {
-  "PhysicsSettingCount": 23,
-  "TotalInputCount": 59,
-  "TotalOutputCount": 23,
-  "VertexCount": 46,
+  "PhysicsSettingCount": 21,
+  "TotalInputCount": 51,
+  "TotalOutputCount": 21,
+  "VertexCount": 42,
   "EffectiveForces": {
    "Gravity": {
     "X": 0.0,
@@ -34,78 +34,70 @@
    },
    {
     "Id": "PhysicsSetting5",
-    "Name": "ParamHairSide4"
-   },
-   {
-    "Id": "PhysicsSetting6",
-    "Name": "ParamHairSide5"
-   },
-   {
-    "Id": "PhysicsSetting7",
     "Name": "ParamHairFrontV"
    },
    {
-    "Id": "PhysicsSetting8",
+    "Id": "PhysicsSetting6",
     "Name": "ParamHairSideV"
    },
    {
-    "Id": "PhysicsSetting9",
+    "Id": "PhysicsSetting7",
     "Name": "ParamSkirtT1"
    },
    {
-    "Id": "PhysicsSetting10",
+    "Id": "PhysicsSetting8",
     "Name": "ParamSkirtL"
    },
    {
-    "Id": "PhysicsSetting11",
+    "Id": "PhysicsSetting9",
     "Name": "ParamSkirtC"
    },
    {
-    "Id": "PhysicsSetting12",
+    "Id": "PhysicsSetting10",
     "Name": "ParamSkirtR"
    },
    {
-    "Id": "PhysicsSetting13",
+    "Id": "PhysicsSetting11",
     "Name": "ParamBustY"
    },
    {
-    "Id": "PhysicsSetting14",
+    "Id": "PhysicsSetting12",
     "Name": "ParamAcc0"
    },
    {
-    "Id": "PhysicsSetting15",
+    "Id": "PhysicsSetting13",
     "Name": "ParamAcc1"
    },
    {
-    "Id": "PhysicsSetting16",
+    "Id": "PhysicsSetting14",
     "Name": "ParamAcc2"
    },
    {
-    "Id": "PhysicsSetting17",
+    "Id": "PhysicsSetting15",
     "Name": "ParamAcc3"
    },
    {
-    "Id": "PhysicsSetting18",
+    "Id": "PhysicsSetting16",
     "Name": "ParamAcc4"
    },
    {
-    "Id": "PhysicsSetting19",
+    "Id": "PhysicsSetting17",
     "Name": "ParamAcc5"
    },
    {
-    "Id": "PhysicsSetting20",
+    "Id": "PhysicsSetting18",
     "Name": "ParamAcc6"
    },
    {
-    "Id": "PhysicsSetting21",
+    "Id": "PhysicsSetting19",
     "Name": "ParamAcc7"
    },
    {
-    "Id": "PhysicsSetting22",
+    "Id": "PhysicsSetting20",
     "Name": "ParamCloth0"
    },
    {
-    "Id": "PhysicsSetting23",
+    "Id": "PhysicsSetting21",
     "Name": "ParamCloth1"
    }
   ]
@@ -266,12 +258,12 @@
     {
      "Position": {
       "X": 0.0,
-      "Y": 17.061587029803626
+      "Y": 11.932044405638013
      },
      "Mobility": 0.92,
-     "Delay": 1.0,
-     "Acceleration": 1.0,
-     "Radius": 17.061587029803626
+     "Delay": 0.8283297991767493,
+     "Acceleration": 1.4007897679619798,
+     "Radius": 11.932044405638013
     }
    ],
    "Normalization": {
@@ -354,12 +346,12 @@
     {
      "Position": {
       "X": 0.0,
-      "Y": 17.69179731392799
+      "Y": 22.188699014593993
      },
      "Mobility": 0.92,
      "Delay": 1.0,
      "Acceleration": 1.0,
-     "Radius": 17.69179731392799
+     "Radius": 22.188699014593993
     }
    ],
    "Normalization": {
@@ -442,12 +434,12 @@
     {
      "Position": {
       "X": 0.0,
-      "Y": 15.72604205682487
+      "Y": 12.679256579767996
      },
      "Mobility": 0.92,
-     "Delay": 0.9645245866552518,
-     "Acceleration": 1.062841219290264,
-     "Radius": 15.72604205682487
+     "Delay": 0.855152800299364,
+     "Acceleration": 1.3182386214154167,
+     "Radius": 12.679256579767996
     }
    ],
    "Normalization": {
@@ -465,182 +457,6 @@
   },
   {
    "Id": "PhysicsSetting5",
-   "Input": [
-    {
-     "Source": {
-      "Target": "Parameter",
-      "Id": "ParamAngleX"
-     },
-     "Weight": 60.0,
-     "Type": "X",
-     "Reflect": false
-    },
-    {
-     "Source": {
-      "Target": "Parameter",
-      "Id": "ParamAngleZ"
-     },
-     "Weight": 60.0,
-     "Type": "Angle",
-     "Reflect": false
-    },
-    {
-     "Source": {
-      "Target": "Parameter",
-      "Id": "ParamBodyAngleX"
-     },
-     "Weight": 40.0,
-     "Type": "X",
-     "Reflect": false
-    },
-    {
-     "Source": {
-      "Target": "Parameter",
-      "Id": "ParamBodyAngleZ"
-     },
-     "Weight": 40.0,
-     "Type": "Angle",
-     "Reflect": false
-    }
-   ],
-   "Output": [
-    {
-     "Destination": {
-      "Target": "Parameter",
-      "Id": "ParamHairSide4"
-     },
-     "VertexIndex": 1,
-     "Scale": 1.8,
-     "Weight": 100.0,
-     "Type": "Angle",
-     "Reflect": false
-    }
-   ],
-   "Vertices": [
-    {
-     "Position": {
-      "X": 0.0,
-      "Y": 0.0
-     },
-     "Mobility": 1.0,
-     "Delay": 1.0,
-     "Acceleration": 1.0,
-     "Radius": 0.0
-    },
-    {
-     "Position": {
-      "X": 0.0,
-      "Y": 15.72604205682487
-     },
-     "Mobility": 0.92,
-     "Delay": 0.9645245866552518,
-     "Acceleration": 1.062841219290264,
-     "Radius": 15.72604205682487
-    }
-   ],
-   "Normalization": {
-    "Position": {
-     "Minimum": -10.0,
-     "Default": 0.0,
-     "Maximum": 10.0
-    },
-    "Angle": {
-     "Minimum": -10.0,
-     "Default": 0.0,
-     "Maximum": 10.0
-    }
-   }
-  },
-  {
-   "Id": "PhysicsSetting6",
-   "Input": [
-    {
-     "Source": {
-      "Target": "Parameter",
-      "Id": "ParamAngleX"
-     },
-     "Weight": 60.0,
-     "Type": "X",
-     "Reflect": false
-    },
-    {
-     "Source": {
-      "Target": "Parameter",
-      "Id": "ParamAngleZ"
-     },
-     "Weight": 60.0,
-     "Type": "Angle",
-     "Reflect": false
-    },
-    {
-     "Source": {
-      "Target": "Parameter",
-      "Id": "ParamBodyAngleX"
-     },
-     "Weight": 40.0,
-     "Type": "X",
-     "Reflect": false
-    },
-    {
-     "Source": {
-      "Target": "Parameter",
-      "Id": "ParamBodyAngleZ"
-     },
-     "Weight": 40.0,
-     "Type": "Angle",
-     "Reflect": false
-    }
-   ],
-   "Output": [
-    {
-     "Destination": {
-      "Target": "Parameter",
-      "Id": "ParamHairSide5"
-     },
-     "VertexIndex": 1,
-     "Scale": 1.8,
-     "Weight": 100.0,
-     "Type": "Angle",
-     "Reflect": false
-    }
-   ],
-   "Vertices": [
-    {
-     "Position": {
-      "X": 0.0,
-      "Y": 0.0
-     },
-     "Mobility": 1.0,
-     "Delay": 1.0,
-     "Acceleration": 1.0,
-     "Radius": 0.0
-    },
-    {
-     "Position": {
-      "X": 0.0,
-      "Y": 11.794531542618653
-     },
-     "Mobility": 0.92,
-     "Delay": 0.8233934399914388,
-     "Acceleration": 1.417121625720352,
-     "Radius": 11.794531542618653
-    }
-   ],
-   "Normalization": {
-    "Position": {
-     "Minimum": -10.0,
-     "Default": 0.0,
-     "Maximum": 10.0
-    },
-    "Angle": {
-     "Minimum": -10.0,
-     "Default": 0.0,
-     "Maximum": 10.0
-    }
-   }
-  },
-  {
-   "Id": "PhysicsSetting7",
    "Input": [
     {
      "Source": {
@@ -710,7 +526,7 @@
    }
   },
   {
-   "Id": "PhysicsSetting8",
+   "Id": "PhysicsSetting6",
    "Input": [
     {
      "Source": {
@@ -780,7 +596,7 @@
    }
   },
   {
-   "Id": "PhysicsSetting9",
+   "Id": "PhysicsSetting7",
    "Input": [
     {
      "Source": {
@@ -850,7 +666,7 @@
    }
   },
   {
-   "Id": "PhysicsSetting10",
+   "Id": "PhysicsSetting8",
    "Input": [
     {
      "Source": {
@@ -929,7 +745,7 @@
    }
   },
   {
-   "Id": "PhysicsSetting11",
+   "Id": "PhysicsSetting9",
    "Input": [
     {
      "Source": {
@@ -999,7 +815,7 @@
    }
   },
   {
-   "Id": "PhysicsSetting12",
+   "Id": "PhysicsSetting10",
    "Input": [
     {
      "Source": {
@@ -1078,7 +894,7 @@
    }
   },
   {
-   "Id": "PhysicsSetting13",
+   "Id": "PhysicsSetting11",
    "Input": [
     {
      "Source": {
@@ -1139,7 +955,7 @@
    }
   },
   {
-   "Id": "PhysicsSetting14",
+   "Id": "PhysicsSetting12",
    "Input": [
     {
      "Source": {
@@ -1209,7 +1025,7 @@
    }
   },
   {
-   "Id": "PhysicsSetting15",
+   "Id": "PhysicsSetting13",
    "Input": [
     {
      "Source": {
@@ -1279,7 +1095,7 @@
    }
   },
   {
-   "Id": "PhysicsSetting16",
+   "Id": "PhysicsSetting14",
    "Input": [
     {
      "Source": {
@@ -1349,7 +1165,7 @@
    }
   },
   {
-   "Id": "PhysicsSetting17",
+   "Id": "PhysicsSetting15",
    "Input": [
     {
      "Source": {
@@ -1419,7 +1235,7 @@
    }
   },
   {
-   "Id": "PhysicsSetting18",
+   "Id": "PhysicsSetting16",
    "Input": [
     {
      "Source": {
@@ -1489,7 +1305,7 @@
    }
   },
   {
-   "Id": "PhysicsSetting19",
+   "Id": "PhysicsSetting17",
    "Input": [
     {
      "Source": {
@@ -1559,7 +1375,7 @@
    }
   },
   {
-   "Id": "PhysicsSetting20",
+   "Id": "PhysicsSetting18",
    "Input": [
     {
      "Source": {
@@ -1629,7 +1445,7 @@
    }
   },
   {
-   "Id": "PhysicsSetting21",
+   "Id": "PhysicsSetting19",
    "Input": [
     {
      "Source": {
@@ -1699,7 +1515,7 @@
    }
   },
   {
-   "Id": "PhysicsSetting22",
+   "Id": "PhysicsSetting20",
    "Input": [
     {
      "Source": {
@@ -1769,7 +1585,7 @@
    }
   },
   {
-   "Id": "PhysicsSetting23",
+   "Id": "PhysicsSetting21",
    "Input": [
     {
      "Source": {

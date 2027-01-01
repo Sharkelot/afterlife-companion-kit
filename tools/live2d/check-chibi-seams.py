@@ -13,6 +13,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[2] / "guide-service"
 BG = np.array((11, 18, 32), dtype=np.int16)
+KEY = np.array((0, 255, 0), dtype=np.int16)
 
 
 def hull_mask(foreground):
@@ -97,33 +98,83 @@ def components(mask):
     return sorted(found.values(), key=lambda item: item["px"], reverse=True)
 
 
-def measure(path, reference, roi=None):
-    rgb = np.asarray(Image.open(path).convert("RGB"), dtype=np.int16)
-    rest = np.asarray(Image.open(reference).convert("RGB"), dtype=np.int16)
-    foreground = np.max(np.abs(rgb - BG), axis=2) > 26
-    hull = hull_mask(foreground)
-    changed = np.max(np.abs(rgb - rest), axis=2) > 16
-    changed = np.asarray(Image.fromarray(changed.astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(5))) > 0
-    if roi:
-        x0, y0, x1, y1 = roi
-        rgb, hull, changed = rgb[y0:y1, x0:x1], hull[y0:y1, x0:x1], changed[y0:y1, x0:x1]
-    background = (np.max(np.abs(rgb - BG), axis=2) <= 18) & hull
-    gaps = components(background)
-    light = (
+def is_light(rgb):
+    return (
         (rgb[..., 0] > 145)
         & (rgb[..., 1] > 105)
         & (rgb[..., 2] > 75)
         & (rgb[..., 0] > rgb[..., 1] * 0.9)
         & (rgb[..., 1] > rgb[..., 2] * 0.85)
-        & hull & changed
     )
-    strips = [
-        item for item in components(light)
-        if item["px"] <= 2000
-        and max(item["bbox"][2] - item["bbox"][0] + 1, item["bbox"][3] - item["bbox"][1] + 1) >= 12
-        and min(item["bbox"][2] - item["bbox"][0] + 1, item["bbox"][3] - item["bbox"][1] + 1) <= 12
+
+
+def moved_drawing(mask, rest_light, bbox, reach=24, iou=0.5, pad=3):
+    """True if the rest frame has the same light shape within `reach` px: drawing that moved, not a new gap.
+    The window keeps a `pad` px border, so a thin new strip inside a big light area (skin) does not match."""
+    x0, y0, x1, y1 = bbox
+    x0, y0 = max(0, x0 - pad), max(0, y0 - pad)
+    x1, y1 = min(mask.shape[1] - 1, x1 + pad), min(mask.shape[0] - 1, y1 + pad)
+    sub = mask[y0:y1 + 1, x0:x1 + 1]
+    h, w = rest_light.shape
+    for dy in range(-reach, reach + 1, 2):
+        for dx in range(-reach, reach + 1, 2):
+            u0, v0 = x0 + dx, y0 + dy
+            if u0 < 0 or v0 < 0 or u0 + sub.shape[1] > w or v0 + sub.shape[0] > h:
+                continue
+            ref = rest_light[v0:v0 + sub.shape[0], u0:u0 + sub.shape[1]]
+            union = (sub | ref).sum()
+            if union and (sub & ref).sum() / union >= iou:
+                return True
+    return False
+
+
+def is_strip(item):
+    w, h = item["bbox"][2] - item["bbox"][0] + 1, item["bbox"][3] - item["bbox"][1] + 1
+    return item["px"] <= 2000 and max(w, h) >= 12 and min(w, h) <= 12
+
+
+def measure(path, reference, roi=None):
+    rgb = np.asarray(Image.open(path).convert("RGB"), dtype=np.int16)
+    rest = np.asarray(Image.open(reference).convert("RGB"), dtype=np.int16)
+    rest_light = is_light(rest)
+    foreground = np.max(np.abs(rgb - BG), axis=2) > 26
+    hull = hull_mask(foreground)
+    changed = np.max(np.abs(rgb - rest), axis=2) > 16
+    changed = np.asarray(Image.fromarray(changed.astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(5))) > 0
+    # Exposed strips, on the full frame (an ROI edge would cut big light areas into fake thin strips): a changed
+    # light strip that touches the ROI, whose surroundings in this frame match no nearby spot of the rest frame.
+    now_light = is_light(rgb)
+    fx0, fy0, fx1, fy1 = roi or (0, 0, rgb.shape[1], rgb.shape[0])
+    exposed = [
+        item for item in components(now_light & hull & changed)
+        if is_strip(item) and item["bbox"][0] < fx1 and item["bbox"][2] >= fx0
+        and item["bbox"][1] < fy1 and item["bbox"][3] >= fy0
+        and not moved_drawing(now_light, rest_light, item["bbox"])
     ]
+    # Holes: see-through areas the character encloses, on a green-backdrop copy of the frame (her own dark navy
+    # lines match the normal backdrop), not joined to the frame's outer backdrop.
+    key = path.with_name(path.stem + "-key.png")
+    holes = []
+    if key.exists():
+        green = np.asarray(Image.open(key).convert("RGB"), dtype=np.int16)
+        back = np.max(np.abs(green - KEY), axis=2) <= 40
+        holes = [
+            item for item in components(back)
+            if item["bbox"][0] > 0 and item["bbox"][1] > 0
+            and item["bbox"][2] < rgb.shape[1] - 1 and item["bbox"][3] < rgb.shape[0] - 1
+        ]
+    if roi:
+        x0, y0, x1, y1 = roi
+        rgb, hull, changed = rgb[y0:y1, x0:x1], hull[y0:y1, x0:x1], changed[y0:y1, x0:x1]
+    background = (np.max(np.abs(rgb - BG), axis=2) <= 18) & hull
+    gaps = components(background)
+    light = is_light(rgb) & hull & changed
+    strips = [item for item in components(light) if is_strip(item)]
     return {
+        "largest_exposed_strip_px": max((item["px"] for item in exposed), default=0),
+        "largest_exposed_strip_bbox": max(exposed, key=lambda item: item["px"])["bbox"] if exposed else None,
+        "largest_enclosed_hole_px": holes[0]["px"] if holes else 0,
+        "largest_enclosed_hole_bbox": holes[0]["bbox"] if holes else None,
         "largest_background_component_px": gaps[0]["px"] if gaps else 0,
         "largest_background_bbox": gaps[0]["bbox"] if gaps else None,
         "largest_light_strip_px": max((item["px"] for item in strips), default=0),
@@ -137,6 +188,9 @@ def capture(page, ident, value, path):
         page.evaluate("([id, value]) => L2D.setParam(id, value)", [ident, value])
     page.wait_for_timeout(400)
     page.screenshot(path=str(path))
+    page.evaluate("document.body.style.background = '#00ff00'")
+    page.screenshot(path=str(path.with_name(path.stem + "-key.png")))
+    page.evaluate("document.body.style.background = ''")
 
 
 def self_check():
@@ -145,7 +199,14 @@ def self_check():
     mask[8:17, 10:11] = True
     found = components(mask)
     assert [item["px"] for item in found] == [9, 3]
-    return "PASS: connected-component areas 9 and 3 px"
+    rest = np.zeros((40, 40), dtype=bool)
+    rest[10:22, 10:13] = True                       # a 3x12 light gap in the drawing
+    moved = np.roll(rest, (4, 6), axis=(0, 1))      # the same gap, moved 6 px right and 4 down
+    assert moved_drawing(moved, rest, (16, 14, 18, 25))
+    skin = np.zeros((40, 40), dtype=bool)
+    skin[5:35, 5:35] = True                          # a big light area (forehead) near a new thin strip
+    assert not moved_drawing(moved, skin, (16, 14, 18, 25))
+    return "PASS: connected-component areas 9 and 3 px; moved gap matched, new strip beside skin flagged"
 
 
 def main():
@@ -157,6 +218,7 @@ def main():
     )
     parser.add_argument("--before-arms", type=Path, default=Path.home() / ".cache/l2d-work/evidence/c5r1/sweep-final")
     parser.add_argument("--self-check", action="store_true")
+    parser.add_argument("--max-strip", type=int, help="exit 1 if a current frame's exposed strip exceeds this many px")
     args = parser.parse_args()
     if args.self_check:
         print(self_check())
@@ -223,6 +285,10 @@ def main():
     data = {"console_errors": errors, "frames": results}
     (args.out / "seam-check.json").write_text(json.dumps(data, indent=2) + "\n")
     print(json.dumps({"frames": len(results), "console_errors": len(errors), "out": str(args.out)}))
+    worst = max((v["largest_exposed_strip_px"] for k, v in results.items() if not k.startswith("before:")), default=0)
+    if args.max_strip is not None and worst > args.max_strip:
+        print(f"FAIL: largest exposed strip {worst} px > {args.max_strip}")
+        return 1
     return 1 if errors else 0
 
 

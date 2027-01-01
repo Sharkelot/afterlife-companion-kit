@@ -87,7 +87,7 @@ The head-feature travel reduction is the chibi `turn_parts()` patch setting slid
 
 #### C5 round 2 final check
 
-The round-2 rebuild imports the saved body PSD before regenerating the CPU head layers, so the result is repeatable without rerunning the GPU split. It keeps the kit's original left/right semantic mapping and retains `ParamHairSide5` plus `ParamHandL/R`.
+The round-2 rebuild imports the saved body PSD before regenerating the CPU head layers, so the result is repeatable without rerunning the GPU split. It keeps the kit's original left/right semantic mapping and `ParamHandL/R`.
 
 | Check | C5 round 1 | C5 round 2 | Result |
 |---|---:|---:|---|
@@ -164,3 +164,23 @@ The seam checker emits the largest background-colored component inside a convex 
 | `ParamAcc7` | 0 | 26 |
 
 - Final browser evidence: `~/.cache/l2d-work/evidence/sweep-chibi-c3b/sheet.jpg`, `rest-face.png`, and the separate `sweep-chibi-c3b-emotions/` directory. The installed bundle has `model.moc3`, model manifest, physics, textures, expressions, and motions; no `.cmo3` or vendor files.
+
+## C7 (2027-01-01): head seams by hidden-area painting
+
+`gen-chibi-headwear.py` changes, each measured in `~/.cache/l2d-work/evidence/c7o/`:
+
+- The front band mask keeps only the band (its largest piece; dark-blue edging only beside the teeth/cyan/pink or
+  above the goggle's lower edge). It used to take dark fringe hair down to the chin, cut it from the face and fringe,
+  and lose it as a see-through hole under the right brow, visible at rest since C5.
+- Under the goggle band and a 10 px rim below it, the fringe is inpainted in hair colour instead of cut, so a head
+  turn shows hair, not the band's outline doubled on the fringe.
+- The pink underlayer sits behind the face, only in the two side areas (the left one starts inside the hood rim),
+  runs on 8 px behind the side locks in each side's drawn pink, and the face is opened where the drawing is pink.
+  The old cheek patch is gone. Fewer pink pieces leave 4 hair sections (`ParamHairSide4/5` no longer exist).
+- Spots every layer left see-through inside her head (the hood's black gill stripes, the lining by the side locks)
+  get the drawing's own pixels on the hood shell, and the shell runs on 16 px under the layers above it.
+
+`check-chibi-seams.py` now also reports `largest_exposed_strip_px` (a changed light strip touching the ROI whose
+surroundings match no spot of the rest frame within 24 px, found on the full frame, so moved drawing does not count)
+and `largest_enclosed_hole_px` (see-through areas she encloses, from a green-backdrop copy of each frame).
+`--max-strip N` exits 1 above N px.

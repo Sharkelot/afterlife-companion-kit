@@ -5,8 +5,10 @@ import json
 import sys
 from pathlib import Path
 
+import cv2
 import numpy as np
 from PIL import Image, ImageDraw
+from scipy import ndimage
 
 repo, work = Path(sys.argv[1]), Path(sys.argv[2])
 folder = work / "characters/tamsin-chibi/layers/full"
@@ -61,8 +63,9 @@ ImageDraw.Draw(rim_region).polygon(
     fill=255,
 )
 pink_sides = Image.new("L", source.size)
+# The left side starts inside the hood rim: the rim's pink-white edge highlight is not hair.
 ImageDraw.Draw(pink_sides).polygon(
-    [(144, 332), (251, 316), (306, 390), (321, 485), (286, 555), (184, 550), (144, 475)], fill=255
+    [(215, 328), (251, 316), (306, 390), (321, 485), (286, 555), (215, 550)], fill=255
 )
 ImageDraw.Draw(pink_sides).polygon(
     [(515, 320), (615, 330), (655, 410), (640, 500), (585, 555), (520, 520), (500, 420)], fill=255
@@ -122,8 +125,18 @@ yy = np.indices(alpha.shape)[0]
 tooth_holes = rim & teeth & (yy < 285)
 rgba[..., 3] = np.where(tooth_holes, 255, rgba[..., 3]).astype(np.uint8)
 alpha = rgba[..., 3] > 32
-front_mask = alpha & rim & ((teeth & (yy < 285)) | cyan | pink | dark_blue)
+# Dark-blue edging counts only beside the band's teeth/cyan/pink; dark fringe hair below it is hair, not band.
+band_core = alpha & rim & ((teeth & (yy < 285)) | cyan | pink)
+band_cyan = alpha & rim & cyan
+band_bottom = np.where(band_cyan.any(axis=0), band_cyan.shape[0] - 1 - np.argmax(band_cyan[::-1], axis=0), -1)
+edging = dark_blue & (ndimage.binary_dilation(band_core, iterations=6) | (yy <= band_bottom[None, :]))
+front_mask = band_core | (alpha & rim & edging)
+# Only the band itself (its one big piece): stray islands would be cut from the face/fringe and lost as holes.
+labels, count = ndimage.label(front_mask, structure=np.ones((3, 3)))
+if count:
+    front_mask = labels == 1 + int(np.argmax(ndimage.sum(front_mask, labels, range(1, count + 1))))
 underlayer_mask = alpha & (opening | pink_sides) & (r > 110) & (r > 1.4 * g) & (b > 1.1 * g)
+drawn_pink = underlayer_mask & pink_sides  # vivid pink in the drawing: the face must not cover it
 left_pink_fill = alpha & pink_sides & (xx < 400) & (r > 80) & (r > 1.15 * g) & (b > 0.95 * g)
 underlayer_mask |= left_pink_fill
 
@@ -152,17 +165,63 @@ for name, mask in (
     pixels = rgba.copy()
     if name == "hair_side":
         pixels[left_pink_fill, :3] = (220, 70, 130)
+        # Hidden-area painting: the pink runs on a little behind her side locks, in each side's own drawn pink, so
+        # a lock that swings aside shows pink hair under it, not the hood.
+        for side in (xx < source.width // 2, xx >= source.width // 2):
+            seen = drawn_pink & side
+            if seen.any():
+                extra = ndimage.binary_dilation(seen, iterations=8) & pink_sides & side & alpha & ~mask
+                pixels[extra, :3] = np.median(rgba[seen, :3], axis=0).astype(np.uint8)
+                pixels[extra, 3] = 255
+                mask = mask | extra
     frame_layer(mask, pixels).save(parts / f"{name}.png", optimize=True)
+
+# The face layer was extended over the pink inner hair beside the cheeks; open it where the drawing is pink,
+# so the underlayer (now behind the face) shows there as drawn. face@head is the sharp copy the build draws.
+pink_cut = np.asarray(frame_layer(drawn_pink, np.full_like(rgba, 255)).getchannel("A")) > 96
+sharp = json.loads((folder / "sharp.json").read_text(encoding="utf-8")) if (folder / "sharp.json").exists() else {}
+for name, path in (("face", parts / "face.png"), ("face@head", parts / "face@head.png")):
+    if not path.exists():
+        continue
+    layer = np.asarray(Image.open(path).convert("RGBA")).copy()
+    if name == "face":
+        hole = pink_cut
+    else:
+        (ax, ay), (px, py) = sharp["face"]["at"], sharp["face"]["per"]
+        vv, uu = np.indices(layer.shape[:2])
+        fx = np.clip(np.round(ax + uu * px).astype(int), 0, width - 1)
+        fy = np.clip(np.round(ay + vv * py).astype(int), 0, height - 1)
+        hole = pink_cut[fy, fx]
+    layer[..., 3] = np.where(hole, 0, layer[..., 3]).astype(np.uint8)
+    Image.fromarray(layer).save(path, optimize=True)
 
 # The reconstructed band owns these pixels; remove duplicate fringe/face edges beneath it.
 cutout = frame_layer(front_mask).getchannel("A")
 cut = np.asarray(cutout)
+# Hidden-area painting for the fringe: under the band and a rim below it, paint hair colour (inpainted from the
+# fringe around it) instead of cutting it, so a head turn that slides the band shows hair, not a gap or the
+# band's outline doubled on the fringe.
+band_rim = ndimage.binary_dilation(cut > 0, iterations=10)
+# Only the goggle band's stretch: the hood rim running down beside the cheeks keeps its pink underlayer gaps.
+goggle_rows = np.flatnonzero(np.asarray(frame_layer(band_cyan & (xx > 280) & (xx < 560)).getchannel("A")).any(axis=1))
+band_rim[(goggle_rows.max() + 12 if goggle_rows.size else 0):] = False
 for name in ("front hair", "face"):
     path = parts / f"{name}.png"
     if not path.exists():
         continue
     layer = np.asarray(Image.open(path).convert("RGBA")).copy()
-    layer[..., 3] = np.where(cut > 0, 0, layer[..., 3]).astype(np.uint8)
+    if name == "front hair":
+        hair = layer[..., 3] > 200
+        cols = ndimage.binary_dilation(hair.any(axis=0), iterations=4)
+        inside = ndimage.binary_fill_holes(ndimage.binary_closing(hair | band_rim, iterations=6))
+        paint = band_rim & cols[None, :] & inside
+        known = hair & ~paint
+        bgr = np.ascontiguousarray(layer[..., 2::-1])
+        filled = cv2.inpaint(bgr, (~known & paint).astype(np.uint8) * 255, 6, cv2.INPAINT_TELEA)
+        layer[paint, :3] = filled[paint][:, ::-1]
+        layer[paint, 3] = 255
+    else:
+        layer[..., 3] = np.where(cut > 0, 0, layer[..., 3]).astype(np.uint8)
     Image.fromarray(layer).save(path, optimize=True)
 
 order = [
@@ -171,9 +230,9 @@ order = [
 head_index = order.index("face")
 order.insert(head_index, "headwear")
 order.insert(head_index + 1, "hood fin")
-hair_index = order.index("front hair") + 1
-order.insert(hair_index, "hair_side")
-order.insert(hair_index + 1, "headwear_front")
+# The pink underlayer sits behind the face and fringe, so it only shows in the gaps beside the face (as drawn).
+order.insert(head_index + 2, "hair_side")
+order.insert(order.index("front hair") + 1, "headwear_front")
 # The torso is under the articulated sleeves, which cover the hidden shoulder fill at rest.
 order.remove("topwear")
 order.insert(order.index("handwear"), "topwear")
@@ -196,6 +255,42 @@ if bounds:
     underfill.putalpha(Image.fromarray(root_alpha))
     top.alpha_composite(underfill)
     top.save(top_path, optimize=True)
+
+# Hidden-area painting for holes: spots every layer left see-through inside her silhouette (the hood's black gill
+# stripes, the hood lining beside her side locks, gaps at her chin) get the drawing's own pixels, on the hood shell
+# above her chin and on her neck below it; both sit behind her face and hair.
+skip = {"mouth_pout", "mouth_open", "mouth_oh", "eye_close"}
+union = np.zeros((height, width), dtype=bool)
+for name in info["order"]:
+    if name not in skip and (parts / f"{name}.png").exists():
+        union |= np.asarray(Image.open(parts / f"{name}.png").getchannel("A")) > 40
+drawn = np.asarray(frame_layer(alpha)).copy()
+# Closing first also catches slits that open onto her outline (between the gill stripes on the hood's edge).
+holes = ndimage.binary_fill_holes(ndimage.binary_closing(union, iterations=4)) & ~union
+# Where the drawing itself is see-through there, continue its colours from around the spot.
+clear = drawn[..., 3] <= 32
+drawn[..., :3] = cv2.inpaint(np.ascontiguousarray(drawn[..., :3]), (clear & holes).astype(np.uint8) * 255, 5,
+                             cv2.INPAINT_TELEA)
+chin = int(np.flatnonzero((np.asarray(Image.open(parts / "face.png").getchannel("A")) > 40).any(axis=1)).max())
+for name, rows in (("headwear", slice(None, chin)), ("neck", slice(chin, None))):
+    path = parts / f"{name}.png"
+    if not path.exists():
+        continue
+    layer = np.asarray(Image.open(path).convert("RGBA")).copy()
+    fill = np.zeros_like(holes)
+    fill[rows] = holes[rows]
+    layer[fill] = drawn[fill]
+    layer[fill, 3] = 255
+    if name == "headwear":
+        # The shell also runs on 16 px under what lies over it (hidden at rest, in its nearest edge colour), so a
+        # head turn that slides her fringe/band/face along its rim shows hood, not a slit.
+        own = layer[..., 3] > 200
+        grow = ndimage.binary_dilation(own, iterations=16) & union & ~(layer[..., 3] > 0)
+        grow[chin:] = False
+        _, (iy, ix) = ndimage.distance_transform_edt(~own, return_indices=True)
+        layer[grow, :3] = layer[iy[grow], ix[grow], :3]
+        layer[grow, 3] = 255
+    Image.fromarray(layer).save(path, optimize=True)
 
 print(
     f"tamsin-chibi: source masks recovered (shell={int(shell_mask.sum())}, fin={int(fin_mask.sum())}, "

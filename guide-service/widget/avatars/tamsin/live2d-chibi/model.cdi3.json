@@ -102,16 +102,6 @@
       "Name": "ParamHairSide3"
     },
     {
-      "Id": "ParamHairSide4",
-      "GroupId": "",
-      "Name": "ParamHairSide4"
-    },
-    {
-      "Id": "ParamHairSide5",
-      "GroupId": "",
-      "Name": "ParamHairSide5"
-    },
-    {
       "Id": "ParamHairFrontV",
       "GroupId": "",
       "Name": "ParamHairFrontV"
@@ -404,88 +394,92 @@
       "Name": "Hair Side"
     },
     {
-      "Id": "12_face_base",
+      "Id": "12_hair_side_l",
+      "Name": "Hair Side"
+    },
+    {
+      "Id": "12_hair_side_r",
+      "Name": "Hair Side"
+    },
+    {
+      "Id": "13_face_base",
       "Name": "Face Base"
     },
     {
-      "Id": "13_nose",
+      "Id": "14_nose",
       "Name": "Nose"
     },
     {
-      "Id": "14_blush",
+      "Id": "15_blush",
       "Name": "Blush"
-    },
-    {
-      "Id": "15_mouth",
-      "Name": "Mouth"
     },
     {
       "Id": "16_mouth",
       "Name": "Mouth"
     },
     {
-      "Id": "17_mouth_cavity",
-      "Name": "Mouth Cavity"
+      "Id": "17_mouth",
+      "Name": "Mouth"
     },
     {
       "Id": "18_mouth_cavity",
       "Name": "Mouth Cavity"
     },
     {
-      "Id": "19_eye_white_l",
+      "Id": "19_mouth_cavity",
+      "Name": "Mouth Cavity"
+    },
+    {
+      "Id": "20_eye_white_l",
       "Name": "Eye White L"
     },
     {
-      "Id": "20_eye_white_r",
+      "Id": "21_eye_white_r",
       "Name": "Eye White R"
     },
     {
-      "Id": "23_pupil_l",
+      "Id": "24_pupil_l",
       "Name": "Pupil L"
     },
     {
-      "Id": "24_pupil_r",
+      "Id": "25_pupil_r",
       "Name": "Pupil R"
     },
     {
-      "Id": "25_eye_l",
+      "Id": "26_eye_l",
       "Name": "Eye L"
     },
     {
-      "Id": "26_eye_r",
+      "Id": "27_eye_r",
       "Name": "Eye R"
     },
     {
-      "Id": "27_eye_closed_l",
+      "Id": "28_eye_closed_l",
       "Name": "Eye Closed L"
     },
     {
-      "Id": "28_eye_closed_r",
+      "Id": "29_eye_closed_r",
       "Name": "Eye Closed R"
     },
     {
-      "Id": "29_hair_front",
+      "Id": "30_hair_front",
       "Name": "Hair Front"
-    },
-    {
-      "Id": "21_eyebrow_l",
-      "Name": "Eyebrow L"
-    },
-    {
-      "Id": "30_hair_side",
-      "Name": "Hair Side"
     },
     {
       "Id": "10_accessory",
       "Name": "Accessory"
     },
     {
-      "Id": "22_eyebrow_r",
-      "Name": "Eyebrow R"
+      "Id": "22_eyebrow_l",
+      "Name": "Eyebrow L"
     },
     {
       "Id": "31_accessory",
       "Name": "Accessory"
+    },
+    {
+      "Id": "23_eyebrow_r",
+      "Name": "Eyebrow R"
     },
     {
       "Id": "32_accessory",
