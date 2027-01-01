@@ -131,18 +131,23 @@ pink = (r > g * 1.18) & (b > g * 1.12) & (r > 80)
 dark_blue = (b > r * 1.25) & (b > g * 1.05) & (b > 25) & (g < 120)
 yy = np.indices(alpha.shape)[0]
 # Keep the shaded, anti-aliased tips opaque too; they are still teeth, not a see-through green notch.
-tooth_holes = rim & (mx > 120) & (sat < 110) & (yy < 285)
-tooth_backing = rim & opening & (yy < 285) & (rgba[..., 3] <= 32)
-_, (dy, dx) = ndimage.distance_transform_edt(~(alpha & dark_blue), return_indices=True)
+tooth_holes = rim & (mx > 120) & (sat < 110) & (yy < 300)
+tooth_backing = rim & (yy < 300) & (rgba[..., 3] <= 32) & ndimage.binary_dilation(teeth, iterations=3)
+_, (dy, dx) = ndimage.distance_transform_edt(~(alpha & teeth), return_indices=True)
 rgba[tooth_backing, :3] = rgba[dy[tooth_backing], dx[tooth_backing], :3]
 rgba[..., 3] = np.where(tooth_holes | tooth_backing, 255, rgba[..., 3]).astype(np.uint8)
 alpha = rgba[..., 3] > 32
 # Dark-blue edging counts only beside the band's teeth/cyan/pink; dark fringe hair below it is hair, not band.
-band_core = alpha & rim & ((teeth & (yy < 285)) | cyan | pink)
+band_core = alpha & rim & ((teeth & (yy < 300)) | cyan | pink)
 band_cyan = alpha & rim & cyan
 band_bottom = np.where(band_cyan.any(axis=0), band_cyan.shape[0] - 1 - np.argmax(band_cyan[::-1], axis=0), -1)
 edging = dark_blue & (ndimage.binary_dilation(band_core, iterations=6) | (yy <= band_bottom[None, :]))
 front_mask = band_core | (alpha & rim & edging) | tooth_backing
+# The cut band and the fringe meet on anti-aliased boundaries; this tiny overlap seals the moving tooth tips.
+tooth_overlap = ndimage.binary_dilation(front_mask, iterations=22) & rim & (yy < 300)
+_, (by, bx) = ndimage.distance_transform_edt(~front_mask, return_indices=True)
+rgba[tooth_overlap, :3] = rgba[by[tooth_overlap], bx[tooth_overlap], :3]
+front_mask |= tooth_overlap
 # Only the band itself (its one big piece): stray islands would be cut from the face/fringe and lost as holes.
 labels, count = ndimage.label(front_mask, structure=np.ones((3, 3)))
 if count:
@@ -249,6 +254,7 @@ order.insert(order.index("front hair") + 1, "headwear_front")
 order.remove("topwear")
 order.insert(order.index("handwear"), "topwear")
 order.insert(order.index("handwear"), "elbow fill")
+order.insert(order.index("handwear"), "elbow fill right")
 info["order"] = order
 (parts / "back hair.png").unlink(missing_ok=True)
 info.setdefault("changes", []).append(
@@ -266,6 +272,13 @@ elbow_pixels = np.zeros_like(rgba)
 elbow_pixels[..., :3] = rgba[760, 650, :3]
 elbow_pixels[..., 3] = 255
 frame_layer(elbow_mask, elbow_pixels).save(parts / "elbow fill.png", optimize=True)
+right_elbow_region = Image.new("L", source.size)
+ImageDraw.Draw(right_elbow_region).polygon([(source.width - x, y) for x, y in
+                                             [(650, 767), (665, 771), (669, 779), (661, 786), (649, 778)]], fill=255)
+right_elbow_pixels = np.zeros_like(rgba)
+right_elbow_pixels[..., :3] = rgba[760, source.width - 650, :3]
+right_elbow_pixels[..., 3] = 255
+frame_layer(np.asarray(right_elbow_region) > 0, right_elbow_pixels).save(parts / "elbow fill right.png", optimize=True)
 bounds = hand.getchannel("A").getbbox()
 if bounds:
     x0, y0, x1, y1 = bounds

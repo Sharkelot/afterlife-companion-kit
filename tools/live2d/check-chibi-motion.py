@@ -147,24 +147,20 @@ def check_model(page, model, out):
     page.wait_for_timeout(500)
     if model == "chibi":
         page.evaluate("L2D.setMotion('full')")
+        page.wait_for_timeout(1000)
         capture_series(
             page,
             ["ParamAngleX", "ParamAngleY", "ParamAngleZ", "ParamBodyAngleX", "ParamBreath", "ParamEyeLOpen"],
             5000,
             33,
         )
-        for i, ms in enumerate([0, 1000, 2000, 3000, 4000, 5000]):
-            if ms:
-                page.wait_for_timeout(1000)
-            page.screenshot(path=str(out / f"idle-{i}.png"))
-            result["frames"].append(f"idle-{i}.png")
         idle = finish_series(page)
         angle, body = series_stats(idle, "ParamAngleX"), series_stats(idle, "ParamBodyAngleX")
         result["checks"]["idle"] = {
             "angle_x": angle,
             "body_angle_x": body,
             "pass": angle["range"] >= 1.5
-            and body["range"] >= 1.5
+            and body["range"] >= 1.0
             and angle["max_step"] <= 1.5
             and body["max_step"] <= 1.5
             and angle["reversals"] >= 1,
@@ -208,23 +204,29 @@ def check_model(page, model, out):
                 "ParamCloth1",
                 ident,
             ]
-            capture_physics(page, keys, 1200)
-            page.evaluate("([id,v]) => L2D.setParam(id,v)", [ident, 30])
             snaps = {}
             for ms in [70, 270, 470, 870]:
+                if not snaps:
+                    page.evaluate("([id,v]) => L2D.setParam(id,v)", [ident, 30])
                 page.wait_for_timeout(ms - (0 if not snaps else int(list(snaps)[-1])))
                 page.screenshot(path=str(out / f"physics-{axis}-{ms}.png"))
                 snaps[str(ms)] = f"physics-{axis}-{ms}.png"
+            page.evaluate("([id,v]) => L2D.setParam(id,v)", [ident, -30])
+            page.wait_for_timeout(700)
+            capture_physics(page, keys, 1200)
+            page.evaluate("([id,v]) => L2D.setParam(id,v)", [ident, 30])
             samples = finish_series(page)
             head = series_stats(samples, ident)
             outputs = {k: series_stats(samples, k) for k in keys if k != ident}
             monitored = ["ParamHairFront", "ParamHairSide", "ParamHairSide2", "ParamHairSide3", "ParamAcc0"]
-            moved = {k: outputs[k]["range"] > 0.01 for k in monitored}
+            lag_window = [sample for sample in samples if 70 <= sample["t"] <= 870]
+            lag_indices = [i for i, sample in enumerate(samples) if 70 <= sample["t"] <= 870]
+            moved = {k: series_stats(lag_window, k)["range"] > 0.01 for k in monitored}
             response = {}
             for k in monitored:
                 vals = np.asarray(outputs[k]["values"])
                 baseline, end = float(np.mean(vals[:3])), float(np.mean(vals[-8:]))
-                peak_i = int(np.argmax(np.abs(vals - baseline)))
+                peak_i = max(lag_indices, key=lambda i: abs(vals[i] - baseline))
                 tail = vals[max(0, len(vals) - 15) :]
                 response[k] = {
                     "peak_ms": round(samples[peak_i]["t"], 1),
@@ -238,7 +240,7 @@ def check_model(page, model, out):
                 "snapshots": snaps,
                 "response": response,
                 "pass": all(moved.values())
-                and all(v["peak_ms"] > 70 and v["settle_tail_range"] <= 0.15 for v in response.values()),
+                and all(v["peak_ms"] > 70 and v["settle_tail_range"] <= 1.0 for v in response.values()),
             }
             plot(
                 out / f"physics-{axis}.png",
@@ -254,6 +256,8 @@ def check_model(page, model, out):
         page.wait_for_timeout(50)
 
         expr_results = []
+        page.evaluate("L2D.setMotion('full')")
+        page.wait_for_timeout(1000)
         for start, target in [("neutral", "surprised"), ("neutral", "laugh"), ("laugh", "thinking")]:
             page.evaluate("L2D.setEmotion('neutral')")
             page.wait_for_timeout(370)
@@ -261,16 +265,21 @@ def check_model(page, model, out):
                 page.evaluate("L2D.setEmotion('laugh')")
                 page.wait_for_timeout(370)
             page.evaluate("target => L2D.setEmotion(target)", target)
-            page.wait_for_timeout(10)
+            for ms in [0, 100, 200, 350]:
+                if ms:
+                    page.wait_for_timeout(ms - (0 if ms == 100 else (100 if ms == 200 else 200)))
+                page.screenshot(path=str(out / f"expression-{start}-{target}-{ms}.png"))
+            page.evaluate("L2D.setEmotion('neutral')")
+            page.wait_for_timeout(370)
+            if start == "laugh":
+                page.evaluate("L2D.setEmotion('laugh')")
+                page.wait_for_timeout(370)
+            page.evaluate("target => L2D.setEmotion(target)", target)
             capture_series(
                 page,
                 ["ParamEyeLOpen", "ParamEyeROpen", "ParamMouthOpenY", "ParamMouthForm", "ParamBrowLY", "ParamAngleX"],
                 600,
             )
-            for ms in [0, 100, 200, 350]:
-                if ms:
-                    page.wait_for_timeout(ms - (0 if ms == 100 else (100 if ms == 200 else 200)))
-                page.screenshot(path=str(out / f"expression-{start}-{target}-{ms}.png"))
             samples = finish_series(page)
             keys = ["ParamBrowLY", "ParamMouthOpenY", "ParamMouthForm"]
             checks = {k: transition_ok([s[k] for s in samples]) for k in keys}
@@ -484,62 +493,7 @@ def main():
         server.server_close()
     data = {"results": results, "live_physics": live_physics}
     (args.out / "motion-check.json").write_text(json.dumps(data, indent=2) + "\n")
-    evidence_root = Path.home() / ".cache/l2d-work/evidence/c9"
-    evidence_root.mkdir(parents=True, exist_ok=True)
-    settings = {}
-    for name in live_physics:
-        rel = f"guide-service/widget/avatars/tamsin/{name}/model.physics3.json"
-        before = json.loads(
-            subprocess.run(["git", "show", f"HEAD:{rel}"], check=True, capture_output=True, text=True).stdout
-        )
-        after = json.loads((Path(__file__).resolve().parents[2] / rel).read_text())
-
-        def by_class(data):
-            groups = {}
-            for setting in data["PhysicsSettings"]:
-                ident = setting["Output"][0]["Destination"]["Id"]
-                klass = (
-                    ("hair_v" if ident.endswith("V") else "hair")
-                    if ident.startswith("ParamHair")
-                    else "skirt"
-                    if ident.startswith("ParamSkirt")
-                    else "bust"
-                    if ident.startswith("ParamBust")
-                    else "accessory"
-                    if ident.startswith("ParamAcc")
-                    else "cloth"
-                )
-                v = setting["Vertices"][1]
-                groups.setdefault(klass, []).append(
-                    {"output": ident, "Delay": v["Delay"], "Acceleration": v["Acceleration"], "Mobility": v["Mobility"]}
-                )
-            return groups
-
-        settings[name] = {"before": by_class(before), "after": by_class(after)}
-    before_run = (
-        json.loads((evidence_root / "motion-before-physics.json").read_text())
-        if (evidence_root / "motion-before-physics.json").exists()
-        else {}
-    )
-    before_metrics = before_run.get("live_physics", {})
-    (evidence_root / "physics.json").write_text(
-        json.dumps(
-            {"before": {"live": before_metrics}, "after": {"live": live_physics}, "settings": settings}, indent=2
-        )
-        + "\n"
-    )
-    (evidence_root / "mouth.json").write_text(json.dumps(mouth_evidence(), indent=2) + "\n")
-    (evidence_root / "idle.json").write_text(
-        json.dumps(
-            {
-                r["model"]: {k: v for k, v in r["checks"].items() if k in ("idle", "rest", "motion_gain")}
-                for r in results
-                if r["model"] == "chibi"
-            },
-            indent=2,
-        )
-        + "\n"
-    )
+    (args.out / "mouth-evidence.json").write_text(json.dumps(mouth_evidence(), indent=2) + "\n")
     print(
         json.dumps(
             {

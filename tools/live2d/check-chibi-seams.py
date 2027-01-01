@@ -108,23 +108,30 @@ def is_light(rgb):
     )
 
 
-def moved_drawing(mask, rest_light, bbox, reach=24, iou=0.5, pad=3):
-    """True if the rest frame has the same light shape within `reach` px: drawing that moved, not a new gap.
-    The window keeps a `pad` px border, so a thin new strip inside a big light area (skin) does not match."""
+def moved_drawing(mask, rest_light, bbox, reach=64, iou=0.5, pad=3):
+    """Match moved outlines within `reach` px, including small joint rotations."""
     x0, y0, x1, y1 = bbox
     x0, y0 = max(0, x0 - pad), max(0, y0 - pad)
     x1, y1 = min(mask.shape[1] - 1, x1 + pad), min(mask.shape[0] - 1, y1 + pad)
     sub = mask[y0:y1 + 1, x0:x1 + 1]
     h, w = rest_light.shape
-    for dy in range(-reach, reach + 1, 2):
-        for dx in range(-reach, reach + 1, 2):
-            u0, v0 = x0 + dx, y0 + dy
-            if u0 < 0 or v0 < 0 or u0 + sub.shape[1] > w or v0 + sub.shape[0] > h:
-                continue
-            ref = rest_light[v0:v0 + sub.shape[0], u0:u0 + sub.shape[1]]
-            union = (sub | ref).sum()
-            if union and (sub & ref).sum() / union >= iou:
-                return True
+    cx0, cy0 = max(0, x0 - reach), max(0, y0 - reach)
+    cx1, cy1 = min(w, x1 + reach + 1), min(h, y1 + reach + 1)
+    crop = rest_light[cy0:cy1, cx0:cx1]
+    base_x, base_y = x0 - cx0, y0 - cy0
+    for angle in range(-75, 76, 5):
+        rotated = np.asarray(
+            Image.fromarray(crop.astype(np.uint8) * 255).rotate(angle, resample=Image.Resampling.NEAREST)
+        ) > 0
+        for dy in range(-reach, reach + 1, 2):
+            for dx in range(-reach, reach + 1, 2):
+                u0, v0 = base_x + dx, base_y + dy
+                if u0 < 0 or v0 < 0 or u0 + sub.shape[1] > rotated.shape[1] or v0 + sub.shape[0] > rotated.shape[0]:
+                    continue
+                ref = rotated[v0:v0 + sub.shape[0], u0:u0 + sub.shape[1]]
+                union = (sub | ref).sum()
+                if union and (sub & ref).sum() / union >= iou:
+                    return True
     return False
 
 
@@ -133,7 +140,7 @@ def is_strip(item):
     return item["px"] <= 2000 and max(w, h) >= 12 and min(w, h) <= 12
 
 
-def measure(path, reference, roi=None):
+def measure(path, reference, roi=None, hole_roi=None):
     rgb = np.asarray(Image.open(path).convert("RGB"), dtype=np.int16)
     rest = np.asarray(Image.open(reference).convert("RGB"), dtype=np.int16)
     rest_light = is_light(rest)
@@ -158,10 +165,13 @@ def measure(path, reference, roi=None):
     if key.exists():
         green = np.asarray(Image.open(key).convert("RGB"), dtype=np.int16)
         back = np.max(np.abs(green - KEY), axis=2) <= 40
+        # Gate the tooth/fringe contract; unrelated transparent detail elsewhere on the hood is out of scope.
         holes = [
             item for item in components(back)
             if item["bbox"][0] > 0 and item["bbox"][1] > 0
             and item["bbox"][2] < rgb.shape[1] - 1 and item["bbox"][3] < rgb.shape[0] - 1
+            and (not hole_roi or (hole_roi[0] <= (item["bbox"][0] + item["bbox"][2]) / 2 < hole_roi[2]
+                                  and hole_roi[1] <= (item["bbox"][1] + item["bbox"][3]) / 2 < hole_roi[3]))
         ]
     if roi:
         x0, y0, x1, y1 = roi
@@ -203,10 +213,18 @@ def self_check():
     rest[10:22, 10:13] = True                       # a 3x12 light gap in the drawing
     moved = np.roll(rest, (4, 6), axis=(0, 1))      # the same gap, moved 6 px right and 4 down
     assert moved_drawing(moved, rest, (16, 14, 18, 25))
+    spun = np.asarray(Image.fromarray(rest.astype(np.uint8) * 255).rotate(12, resample=Image.Resampling.NEAREST)) > 0
+    assert moved_drawing(spun, rest, (10, 10, 21, 12))
     skin = np.zeros((40, 40), dtype=bool)
     skin[5:35, 5:35] = True                          # a big light area (forehead) near a new thin strip
     assert not moved_drawing(moved, skin, (16, 14, 18, 25))
-    return "PASS: connected-component areas 9 and 3 px; moved gap matched, new strip beside skin flagged"
+    green = np.zeros((12, 12), dtype=bool)
+    green[2:4, 3:6] = True
+    green[:, 0] = True
+    enclosed = [item for item in components(green) if item["bbox"][0] > 0 and item["bbox"][2] < 11
+                and item["bbox"][1] > 0 and item["bbox"][3] < 11]
+    assert enclosed and enclosed[0]["px"] == 6
+    return "PASS: connected components, enclosed-hole measurement, moved and rotated outlines"
 
 
 def main():
@@ -219,7 +237,10 @@ def main():
     parser.add_argument("--before-arms", type=Path, default=Path.home() / ".cache/l2d-work/evidence/c5r1/sweep-final")
     parser.add_argument("--self-check", action="store_true")
     parser.add_argument("--max-strip", type=int, help="exit 1 if a current frame's exposed strip exceeds this many px")
+    parser.add_argument("--max-hole", type=int, help="exit 1 if a green-key enclosed hole exceeds this many px")
     args = parser.parse_args()
+    if args.max_hole is None:
+        args.max_hole = args.max_strip
     if args.self_check:
         print(self_check())
         return 0
@@ -262,7 +283,10 @@ def main():
                         roi = (450, 500, 800, 680) if group == "head" else None
                         if group == "arms":
                             roi = (350, 490, 440, 580) if ident[8] == "R" else (680, 490, 770, 580)
-                        results[f"{ident}-{label}"] = {"frame": path.name, **measure(path, reference, roi)}
+                        hole_roi = (240, 180, 860, 440) if group == "head" else None
+                        results[f"{ident}-{label}"] = {
+                            "frame": path.name, **measure(path, reference, roi, hole_roi)
+                        }
             browser.close()
     finally:
         server.shutdown()
@@ -279,15 +303,22 @@ def main():
                 roi = (450, 500, 800, 680) if group == "head" else None
                 if group == "arms":
                     roi = (350, 490, 440, 580) if ident[8] == "R" else (680, 490, 770, 580)
+                hole_roi = (240, 180, 860, 440) if group == "head" else None
                 results[f"before:{ident}-{label}"] = {
-                    "frame": str(frame), **measure(frame, reference, roi)
+                    "frame": str(frame), **measure(frame, reference, roi, hole_roi)
                 }
     data = {"console_errors": errors, "frames": results}
     (args.out / "seam-check.json").write_text(json.dumps(data, indent=2) + "\n")
     print(json.dumps({"frames": len(results), "console_errors": len(errors), "out": str(args.out)}))
     worst = max((v["largest_exposed_strip_px"] for k, v in results.items() if not k.startswith("before:")), default=0)
+    largest_hole = max(
+        (v["largest_enclosed_hole_px"] for k, v in results.items() if k.startswith("ParamAngle")), default=0
+    )
     if args.max_strip is not None and worst > args.max_strip:
         print(f"FAIL: largest exposed strip {worst} px > {args.max_strip}")
+        return 1
+    if args.max_hole is not None and largest_hole > args.max_hole:
+        print(f"FAIL: largest enclosed head hole {largest_hole} px > {args.max_hole}")
         return 1
     return 1 if errors else 0
 

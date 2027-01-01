@@ -90,9 +90,9 @@ The kit rigs do not use one convention. Measured on the chibi (centre of the cha
 
 ## Expressions
 
-`setEmotion` accepts: `neutral`, `happy`, `joy`, `laugh`, `tsundere`, `smug`, `teasing`, `embarrassed`, `pout`, `angry`, `surprised`, `thinking`, `wink`, `sad`, `sigh`, `whisper`, `talk`, and `blink`. The wink closes the viewer-left eye (`ParamEyeLOpen`: the kit rigs name L/R by viewer side); `blink` closes both. Happy/laugh use both eye-smile controls; laugh also opens the mouth fully, adds blush, and tilts the head back. Surprised opens both eyes and mouth and shrinks the irises to expose more eye white. Thinking looks up toward viewer-right with narrowed eyes, asymmetric brows, a small pout, and a tilted, slightly turned head. Joy adds sparkle; pout/sad use tear effects. `talk` supplies a wide idle mouth target, while active lipsync blends over expression mouth values.
+`setEmotion` accepts: `neutral`, `happy`, `joy`, `laugh`, `tsundere`, `smug`, `teasing`, `embarrassed`, `pout`, `angry`, `surprised`, `thinking`, `wink`, `sad`, `sigh`, `whisper`, `talk`, and `blink`. The wink closes the viewer-left eye (`ParamEyeLOpen`: the kit rigs name L/R by viewer side); `blink` closes both. Happy/laugh use both eye-smile controls; laugh opens the mouth fully, adds blush, and pitches the head back. Surprised opens both eyes and mouth and shrinks the irises to expose more eye white. Thinking narrows both eyes, lifts the viewer-left brow while knitting the right, looks up and right, purses the mouth, and tilts/turns the head. Joy adds sparkle; pout/sad use tear effects. `talk` supplies a wide idle mouth target, while active lipsync blends over expression mouth values.
 
-On the chibi rig, `ParamMouthOpenY` tops out at `1`, and the rig has no separate mouth-size or fang control; the open/O mouths are built at `MOUTH_SIZE=2.0` (the chibi default in `build-tamsin.sh`, was 1.4) so laugh and talk open wide at face scale. Laugh still renders a little smaller than the s90006 target.
+On the chibi rig, `ParamMouthOpenY` tops out at `1`, and the rig has no separate mouth-size or fang control; open and O mouth parts are built at `MOUTH_SIZE=2.0` (the chibi default in `build-tamsin.sh`).
 
 ## Motion levels
 

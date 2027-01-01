@@ -2,13 +2,14 @@ diff --git a/scripts/rig.py b/scripts/rig.py
 index 1bccfed..133388a 100644
 --- a/scripts/rig.py
 +++ b/scripts/rig.py
-@@ -84,6 +84,9 @@ ROLES = {
+@@ -84,6 +84,10 @@ ROLES = {
      "mouth_pout": SemanticRole.mouth,       # her pout mouth (see pout)
  }
  ROLES.update({layer: SemanticRole.accessory for layer in fx_marks.LAYERS})  # her expression marks (see marks)
 +ROLES["hood fin"] = SemanticRole.hair_side
 +ROLES["hair_side"] = SemanticRole.hair_side
 +ROLES["elbow fill"] = SemanticRole.arm_l
++ROLES["elbow fill right"] = SemanticRole.arm_r
  # Opening her mouth, as her eyes shut (see SQUINT): her closed line stays solid while her drawn open
  # mouth starts as a slit hanging from its top edge, and the two swap over the first tenth of the
  # way; from there the open mouth is solid and grows down to its full height, its top edge (her upper
